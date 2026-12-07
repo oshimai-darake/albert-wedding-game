@@ -347,7 +347,7 @@
       <div id="logList" style="margin-top:10px"></div>
       <div class="row" style="margin-top:26px"><input id="nameInput2" type="text" maxlength="20" placeholder="あなたの名前" autocomplete="off" style="flex:1; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"><button id="nameSaveBtn" style="flex:0 0 auto">名前を保存</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.57（2026-12-07、台詞を1文字ずつ表示）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.58（2026-12-07、文章もしまえるように）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -456,7 +456,7 @@ var STILLS = [
 
 function todayStr(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");}
 function defaultState(){
-return { started:false, startDate:null, score:0, daily:null, diaries:[], memories:[], taps:{ total:0, zones:{}}, log:[], mood:null, chatImgs:[], lettersOpened:[], mainStill:0, userName:"", dailyDoneTotal:0, habits:[], greetKey:"", bgm:"orgel1", tutorialSeen:false, mono:{}, tapDayDay:0, tapDayCount:0};
+return { started:false, startDate:null, score:0, daily:null, diaries:[], memories:[], taps:{ total:0, zones:{}}, log:[], mood:null, chatImgs:[], chatTexts:[], lettersOpened:[], mainStill:0, userName:"", dailyDoneTotal:0, habits:[], greetKey:"", bgm:"orgel1", tutorialSeen:false, mono:{}, tapDayDay:0, tapDayCount:0};
 }
 function load(){
 try {
@@ -471,6 +471,7 @@ if(d.taps.zones){ if(d.taps.zones["肩・胸"]){ d.taps.zones["肩"] = (d.taps.z
 d.log = s.log || [];
 d.mood = (s.mood!== undefined && s.mood!== null)? s.mood: null;
 d.chatImgs = s.chatImgs || [];
+d.chatTexts = s.chatTexts || [];
 if(s.started) d.started = true;
 if(s.startDate) d.startDate = s.startDate;
 if(s.lettersOpened) d.lettersOpened = s.lettersOpened;
@@ -719,12 +720,19 @@ now.textContent = "まだ伝えていません";
 }
 function renderChatImgs(){
 var box = document.getElementById("chatImgs");
+var _oldTa = document.getElementById("presentTextInput");
+var _draft = _oldTa? _oldTa.value: "";
 var imgs = state.chatImgs || [];
 var attach = "<div class='row'><label style='flex:1;text-align:center;padding:15px 10px;font-size:14.5px;font-weight:700;color:var(--ink);background:#22222a;border:1px solid rgba(201,168,106,.55);border-radius:4px;cursor:pointer'>しまう<input type='file' accept='image/*' id='chatImgInput' style='display:none'></label></div>";
-if(!imgs.length){ box.innerHTML = attach; return;}
-box.innerHTML = "<h2 style='font-size:14.5px;letter-spacing:.12em;color:var(--gold);text-align:center;margin:26px 0 12px'>もらった画像</h2>" + imgs.map(function(src, i){
+var texts = "<textarea id='presentTextInput' rows='4' placeholder='ChatGPTからもらった文章（プレゼント・手紙・思いの解説）を貼ってしまう'></textarea><div class='row'><button id='presentTextSave' style='flex:1'>文章をしまう</button></div>" + (state.chatTexts || []).map(function(t, i){
+return "<div class='gift'><div class='gdate'>" + esc(t.date) + "</div><div style='white-space:pre-wrap'>" + esc(t.text) + "</div><div class='item-btns'><button class='mini' data-tdel='" + i + "'>削除</button></div></div>";
+}).join("");
+if(!imgs.length){ box.innerHTML = attach + texts; }
+else box.innerHTML = "<h2 style='font-size:14.5px;letter-spacing:.12em;color:var(--gold);text-align:center;margin:26px 0 12px'>もらった画像</h2>" + imgs.map(function(src, i){
 return "<div class='chat-img'><img src='" + src + "' alt='ChatGPTでもらった画像'><div class='item-btns'><button class='mini' data-cdel='" + i + "'>削除</button></div></div>";
-}).join("") + attach;
+}).join("") + attach + texts;
+var _newTa = document.getElementById("presentTextInput");
+if(_newTa && _draft) _newTa.value = _draft;
 }
 function renderDaily(){
 var _ei = document.getElementById("extraInfo");
@@ -940,6 +948,19 @@ toast("アルに気分を伝えた");
 
 /* もらった画像 */
 document.getElementById("chatImgs").addEventListener("click", function(e){
+if(e.target.id === "presentTextSave"){
+var ta = document.getElementById("presentTextInput");
+var tx = ta? ta.value.trim(): "";
+if(!tx){ toast("文章が空だ"); return; }
+state.chatTexts = state.chatTexts || [];
+state.chatTexts.unshift({ date: todayStr(), text: tx });
+if(state.chatTexts.length > 30) state.chatTexts.length = 30;
+pushLog("贈り物", "ChatGPTの文章をしまった");
+save(state); render(); toast("文章をしまった");
+return;
+}
+var tb = e.target.closest("[data-tdel]");
+if(tb){ if(!confirm("この文章を削除しますか？")) return; state.chatTexts.splice(Number(tb.getAttribute("data-tdel")), 1); save(state); render(); toast("文章を削除した"); return; }
 var db = e.target.closest("[data-cdel]");
 if(!db) return;
 if(!confirm("この画像を削除しますか？")) return;
