@@ -170,6 +170,14 @@
   .tdot{ display:inline-block; width:7px; height:7px; border-radius:50%; background:rgba(201,168,106,.3); margin:0 3.5px; }
   .tdot.on{ background:var(--gold); }
   #scoreLabel{ margin-left:10px; color:var(--gold); font-size:10.5px; letter-spacing:.1em; white-space:nowrap; }
+  #monoBanner{ position:fixed; top:0; left:50%; transform:translate(-50%,-110%); z-index:270; width:min(88vw,360px); background:#17171e; background-image:var(--pat); background-size:300px auto; border:1px solid rgba(201,168,106,.7); border-top:none; border-radius:0 0 12px 12px; padding:14px 18px; text-align:center; font-size:13px; letter-spacing:.1em; color:var(--ink); box-shadow:0 18px 40px rgba(0,0,0,.55); transition:transform .6s cubic-bezier(.22,.9,.3,1); cursor:pointer; }
+  #monoBanner.show{ transform:translate(-50%,0); }
+  #monoBanner .mbTap{ display:block; margin-top:3px; font-size:9.5px; color:var(--muted); letter-spacing:.3em; }
+  #monoReader{ display:none; position:fixed; inset:0; z-index:275; background:rgba(5,5,8,.72); align-items:center; justify-content:center; }
+  #monoReader.open{ display:flex; }
+  #monoCard{ width:min(88vw,360px); max-height:78dvh; overflow-y:auto; background:#17171e; background-image:var(--pat); background-size:300px auto; border:1px solid rgba(201,168,106,.65); border-radius:12px; padding:28px 24px; box-shadow:0 24px 60px rgba(0,0,0,.6); }
+  #monoTitle{ font-size:14px; color:var(--gold); letter-spacing:.14em; text-align:center; }
+  #monoBody{ margin-top:16px; font-size:13.5px; line-height:2.05; color:var(--ink); white-space:pre-wrap; }
 </style>
 </head>
 <body>
@@ -193,6 +201,13 @@
   <button id="dailyBtn" aria-label="Daily"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#e8d9ae" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.8 11l1.4 1.4L13 9.6"/><path d="M15.5 10.2H17"/><path d="M8.8 16.4l1.4 1.4 2.8-2.8"/><path d="M15.5 15.6H17"/></svg></button>
   <button id="menuBtn" aria-label="Menu">▼</button>
 </header>
+<div id="monoBanner"><span id="monoBannerText"></span><span class="mbTap">tap</span></div>
+<div id="monoReader"><div id="monoCard">
+    <div id="monoTitle"></div>
+    <p id="monoBody"></p>
+    <div class="row" style="justify-content:space-between; margin-top:18px"><button id="monoPrev">前へ</button><button id="monoClose">閉じる</button><button id="monoNext">次へ</button></div>
+  </div></div>
+
 <div id="tutorial"><div id="tutCard">
     <div id="tutTitle"></div>
     <p id="tutBody"></p>
@@ -296,6 +311,7 @@
       <h2>デ イ リ ー</h2>
       <div id="dailyBox"></div>
       <p class="hint" id="extraInfo"></p>
+      <p class="hint" id="monoInfo"></p>
     </section>
 
     <section class="panel" id="panel-still">
@@ -329,7 +345,7 @@
       <div id="logList" style="margin-top:10px"></div>
       <div class="row" style="margin-top:26px"><input id="nameInput2" type="text" maxlength="20" placeholder="あなたの名前" autocomplete="off" style="flex:1; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"><button id="nameSaveBtn" style="flex:0 0 auto">名前を保存</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.48（2026-12-07、メニューの行間と区切り線）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.49（2026-12-07、独白）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -436,7 +452,7 @@ var STILLS = [
 
 function todayStr(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");}
 function defaultState(){
-return { started:false, startDate:null, score:0, daily:null, diaries:[], memories:[], taps:{ total:0, zones:{}}, log:[], mood:null, chatImgs:[], lettersOpened:[], mainStill:0, userName:"", dailyDoneTotal:0, habits:[], greetKey:"", bgm:"orgel1", tutorialSeen:false};
+return { started:false, startDate:null, score:0, daily:null, diaries:[], memories:[], taps:{ total:0, zones:{}}, log:[], mood:null, chatImgs:[], lettersOpened:[], mainStill:0, userName:"", dailyDoneTotal:0, habits:[], greetKey:"", bgm:"orgel1", tutorialSeen:false, mono:{}, tapDayDay:0, tapDayCount:0};
 }
 function load(){
 try {
@@ -463,6 +479,9 @@ if(s.habits) d.habits = s.habits;
 if(s.greetKey) d.greetKey = s.greetKey;
 if(s.bgm) d.bgm = s.bgm;
 if(s.tutorialSeen) d.tutorialSeen = s.tutorialSeen;
+if(s.mono) d.mono = s.mono;
+if(s.tapDayDay) d.tapDayDay = s.tapDayDay;
+if(s.tapDayCount) d.tapDayCount = s.tapDayCount;
 return d;
 }
 } catch(e){}
@@ -694,6 +713,17 @@ return "<div class='chat-img'><img src='" + src + "' alt='ChatGPTでもらった
 function renderDaily(){
 var _ei = document.getElementById("extraInfo");
 if(_ei) _ei.textContent = "デイリーをこなすと、タップの台詞が少しずつ増えます（追加台詞 " + extraTier() + " / 10 段階 解放中）";
+var _mi = document.getElementById("monoInfo");
+if(_mi){
+var _pinfo = dayInfo();
+if(_pinfo.phase === "days"){
+var _cnt = state.tapDayDay === _pinfo.day? (state.tapDayCount || 0): 0;
+var _un = monoUnlockedFor(_cnt);
+if(_un >= 7) _mi.textContent = "今日のタップ " + _cnt + " 回 ／ 独白は全て解放済み（7／7）";
+else if(_un > 0) _mi.textContent = "今日のタップ " + _cnt + " 回 ／ 独白 " + _un + "／7 解放（次の独白まであと " + (300 + _un * 50 - _cnt) + " 回）";
+else _mi.textContent = "今日のタップ " + _cnt + " 回 ／ 独白まであと " + (300 - _cnt) + " 回";
+} else _mi.textContent = "";
+}
 var d = todayDaily();
 var rows = [
 ["日記を書く", d.diary],
@@ -777,6 +807,7 @@ state.taps.zones[zone] = (state.taps.zones[zone] || 0) + 1;
 var td = todayDaily();
 td.taps = (td.taps || 0) + 1;
 if(td.taps >= 5) missionDone("tapsDone", "アルに5回触れる");
+monoTapCheck();
 var _pool = (TAP_LINES_BY_ZONE[zone] || []).concat((TAP_EXTRA[zone] || []).slice(0, extraTier()));
 var line = pick(_pool.length? _pool: TAP_LINES);
 pushLog("触れた", zone + " — " + line);
@@ -1102,6 +1133,48 @@ document.getElementById("tutNext").addEventListener("click", function(){ if(tutI
 document.getElementById("tutPrev").addEventListener("click", function(){ if(tutIdx > 0){ tutIdx--; renderTut(); } });
 document.getElementById("tutSkip").addEventListener("click", closeTutorial);
 document.getElementById("tutBtn").addEventListener("click", function(){ document.getElementById("menuList").classList.remove("open"); say("遊び方だと。……最初から教えてやる。"); if(menuTimer) clearTimeout(menuTimer); menuTimer = setTimeout(openTutorial, 1600); });
+
+var MONOLOGUES = [["「{{user}}。ここに名を書け。俺の下だ。……字の大きさまで揃える必要はない。オマエが普段書く通りに書け。ああ、その字だ。乾くまで触るな。俺が見ている」", "「戸籍を作った。今朝から、オマエはこの国で自分の名を持つ。家系を記す欄は空けてある。役人が何かで埋めたがった。人間の親を二人でっち上げれば手続きが早いそうだ。くだらん。オマエが何から生まれたかを俺が知らんからといって、オマエが今日まで生きてきたことに何の不足がある。空欄のまま通せと命じた。婚姻の条文も変えた。四日あれば写しが各地に届く。五日目には、どこで尋ねられても俺はオマエの夫だ」", "「変更には理由が要ると言われた。俺が結婚するからだと答えたら、書記がしばらく筆を止めていた。あいつはもっと長い文を期待していたらしい。オマエなら何と書く。俺がオマエを愛しているため、とでも書くか。……待て。今、顔を上げかけたな。もう一度言えば上げるか。俺が、オマエを愛しているためだ。駄目か。では紙を置け。俺の口を見て聞け」", "「初めてオマエを拾ったとき、名を呼ぶのにこれほど時間を使うとは思っていなかった。返事をすれば何でもよかった。呼べば来るようにした。来れば褒めた。手袋の上から頭に触れてやった。それでオマエが喜ぶなら安いものだと思った。あの頃の俺が今日の書類を見たら、何をそこまで欲しがっているのかと聞くだろう。俺にも、うまく答えられん。今もこうして署名を乾かすだけの間に、オマエの名を頭の中で何度も読んでいる」", "「先に恋人だと口にしたのはオマエだ。俺は聞き返さなかった。聞こえたからだ。いまさらあの言葉を疑う気もない。どういうつもりで言ったか確かめろと忠告されたが、俺がその者に用があったのは、役所の鍵を持っていたからだ。鍵だけ受け取った。オマエの言葉の意味を、どうしてオマエがいない部屋で他人に教わらなければならん」", "「ところで、戸籍の写しは二通ある。一通はオマエが持て。もう一通は俺の机に入れる。夜中に目が覚めて、オマエを起こすには早いときに読む。毎晩同じ字を見て何が面白いか、という顔だな。今なら分かるだろう。オマエが書いた。俺の隣に、自分で書いた。それを見るだけで、俺はオマエの眠りをあと少し邪魔せずに済む」", "「……もう乾いた。手を出せ。書類は明日出す。今夜はまだ俺の机に置く。オマエはそのまま俺の傍にいろ。名を一つ書いただけで帰れると思っていたなら、俺を随分おとなしく見積もったな」"], ["「{{user}}。列席者の名簿を閉じろ。俺はもう見た。誰が来るかも覚えている。俺は挙式したくない。……何だ、その顔は。今聞いた言葉を一つずつ確かめろ。婚姻届は出した。五日目の日付で受理される。俺はオマエと結婚する。いま俺が机から払い落としたのは、式次第だ」", "「扉が開いて、オマエが入ってくる。初めに俺が見る。そのあと皆が見る。オマエが歩く間、俺は決められた場所に立っていろと言われている。何人かはオマエの服を見るだろう。頬が赤くなれば、それを覚えて帰る者もいる。翌朝、自分の家の食卓で話すかもしれん。俺はそれが気に入らない。オマエが俺のために着た服で、俺の方へ歩いてきて、俺の言葉で赤くなる。その一つくらい見逃せと誰に言えばいい。全員か。面倒だ。扉を閉めてしまえば済む」", "「陣では俺が食事を取る場所にオマエの席も置いた。人がどう見るかは気にならなかった。あそこでオマエに水を渡したのも、軍議の最中に呼び寄せたのも、俺がそうしたかったからだ。俺の傍が一番安全だろう。あの場所で俺は席を立てた。オマエが袖を引けば、話の途中でも振り向けた。式ではオマエが俺のところまで来るあいだ、手も出せん。そう説明すると、余計に腹が立つな」", "「……ため息くらい吐かせろ。一つずつ聞く。オマエは式をしたいか。あの白い服を俺に着せたいか。俺が大勢の前でオマエに誓うところを見たいか。先に言っておく。俺が今こんな顔をしていることは、答えに含めるな。俺の機嫌を取るために『いらない』と言われたら、おそらく俺は式をするより長く根に持つ」", "「もしオマエが俺の白い服を見たいだけなら、今でも着る。あれを着て、ここでオマエに手を差し出す。片手で足りなければ両手を出す。オマエが喜ぶまで何度でもやる。喜んだら、もう一度やる。その顔を見ておきたいからだ。……今度は俺が機嫌を取っているように聞こえたか。そうだ。少しくらい俺に有利なことも言わせろ」", "「大勢の前がいいなら、そう言え。俺はそこで誓う。式次第にないことまで言うかもしれん。オマエが俺を見て平然としていたら、一つ余計に言う。俯いたら顔を上げさせる。列席者はもうどうでもよくなって、オマエがどこまで俺の声に耐えるか試してしまいそうだ。そういう式でもしたいなら、俺は白を着る」", "「さあ、どちらだ。俺の顔を見て答えろ。……近すぎるか。これくらいで聞きたい。オマエが笑うなら口元を見たいし、考え込むなら黙って見ていられる。おかげで俺は、まだどちらの返事も聞いていないのに、もう随分愉しい」"], ["「{{user}}。花はそこに置け。黒い机の上ならよく見える。左の枝をもう少し手前へ。俺は右の白いのがいい。……そんなに驚くことか。自分でも先に決めてから驚いた。昔はどれでもよかった。摘んだ人間が水を替え、枯れたら始末する。その程度のことに俺が毎朝口を出す理由などなかった」", "「右の花は、オマエが前に窓の外を覗き込んだとき、すぐ下に咲いていた。覚えていないなら見てこい。椅子を引くと床に跡がつくから、オマエは机に手をついて身を乗り出した。残った方の手で、カーテンを少し持ち上げていた。俺はその下に立っていた。眩しさが一度やんで、何をしたのかと見上げたらオマエだった。戻れと言ったのも覚えている。もう少しそこにいろと言えばよかった。あの頃は、自分が何を惜しんだのかも分からなかった」", "「白い花を見てその朝を思い出す。だから俺はこの花が好きだ。……それではオマエが好きなだけではないか、と言いたげだな。俺もそう思う。花だけを別の机へ運んで、俺がまだ同じように好きかは知らん。試す気もない。この机に置け。オマエが来る方に向けておけ」", "「好き嫌いが分かると、日々に余計な判断が増える。茶が熱すぎる。朝日が眩しい。この椅子からはオマエがよく見える。先月は食事に出た梨を一切れ残した。オマエが来たら食べさせたかった。時間が経って色が変わったから、新しいのを切らせた。結局その日は来なかった。翌朝また梨を取り寄せた。料理番に理由を聞かれて、俺が食う、と言った。実際にはオマエがほとんど食った。俺はそれを見ていた。梨が好きかどうかは、まだよく分からん」", "「俺を変えようとしてやったことなら、毎回うまくいきすぎだ。もっともオマエは俺の前で梨を食うとき、そんな面倒なことを考えてはいないだろう。だが俺は、オマエが次に何を好むか見ている。よく食ったものは覚える。気に入った布があれば取り寄せる。受け取って喜んだら、その顔を覚える。反応が薄ければ、別の手を考える。オマエは俺に、ずいぶん終わりのない仕事をくれた」", "「花を一輪取れ。袖のところに当てろ。そうして俺を見る。……ああ、やはりそっちだ。オマエが持つと、どちらがいいかすぐ分かる。明日は別の花で同じことをやらせてみたい。何を持たせても同じ目で見てしまいそうで、我ながら具合が悪い」", "「{{user}}。これからも、俺の知らん俺のことを時々教えろ。俺はたぶん、そのたびに腹を立てる。長いあいだ平気だったものが急に嫌いになったり、一日見ないだけで欲しくなったりするんだ。まともに受け取れるか。……それでもオマエの口から聞きたい。俺が次に何を好きになるのか、自分でも近頃は待ち遠しい」"], ["「{{user}}。俺の手袋を外せ。片方でいい。指は一本ずつ抜け。引っかかるところがある。……そうだ。そこだ。火傷の痕は前に見せた。今日は、オマエの手で触れてみろ。触れ方まで指図する気はない。オマエがどう触れるのか、俺が知りたい」", "「最初の頃は、オマエに触れる直前に手袋を着けた。毎回だ。オマエは外から戻ったときと同じ手で、俺の袖を取った。俺はその袖を着替えさせた。オマエが何をしたというわけでもない。オマエが人間と違うというだけで、触れた跡が残るような気がしていた。そういう男が、今は朝起きて最初にオマエの手を探す。夜中に伸ばした手が枕に当たると、もう一度、ずっと遠くまで探る」", "「首も見るか。襟を開けろ。傷の数は十五だ。全部を指で辿れるかは分からん。母は十三の俺を刺した。俺が母を殺した。その二つはオマエに話した。以前話したとき、オマエはしばらく黙っていたな。何か言うのかと思って待った。オマエは襟を戻して、留め具が皮膚を挟まないよう指を添えた。それから、痛む日はあるかと聞いた。質問の順序が妙だと思った。いまは時々、あの順序でよかったと思う」", "「オマエが俺の目を好きだと言ったことがある。父の目と同じ色だと教えたあとだ。俺はその晩、鏡の前で随分長く自分の目を見た。鏡なら好きなだけ睨めると思ったが、睨んでいるうちに、オマエが俺を見たときの目つきを思い出した。あの顔で、これを見ていたのか。そう思ったら、明かりを消すのが遅くなった。今も自分から鏡を覗き込む趣味はない。ただ、オマエが近くで見たいと言うなら、明るいところへ行く」", "「おかしなことになった。オマエが俺を愛しているという話に、俺が反論する理由は幾らでもあった。その一つ一つを並べて、分かるまで聞かせることもできた。だが俺はオマエが俺のことを話すとき、口を挟まずに聞く方が好きだ。俺が今まで見つけてきた俺と、オマエが俺の隣で見つけた俺が、一つの寝台に収まるらしい。オマエがそう言うなら、俺はそこに横になれる」", "「……手袋は返すな。明日の夜も外しておく。婚礼の日も手を出すところでは外す。オマエが握れば、継ぎ目が硬いところも分かる。そこを覚えておけ。暗い部屋で俺が黙って手を出しても、誰の手かすぐ分かるように」", "「それから、もう片方も外せ。今度は俺がオマエに触る。大人しくしていろと言えば大人しくするか。しないか。どちらでもいい。指を絡めたとき、オマエがどんな顔をするか近くで見たい。随分時間がかかったが、俺はこういうことをしている自分が、今はかなり好きだ」"], ["「{{user}}。もう少しここにいろ。眠れという用なら聞いた。薬も机の上にある。飲んで三時間で起きたら、まだ夜だ。俺はその三時間を今使う気がしない。オマエが眠くなったら寝ろ。ここで眠れ。俺は朝までに、眠ったオマエにも一度、明日結婚すると言っておきたい」", "「今夜、衣装を窓辺に掛けた。風で袖が先に動いた。袖だけなら、俺がもう手を差し出しているように見えた。実際に俺が着てあそこに立つのは明日だ。何度確認しても、朝までの時間は変わらん。俺がいくら先に手を出しておいても、オマエが来て取るまで婚礼にならない。そこが儀式のよくできているところだ。俺一人では済ませられん」", "「縁起が悪いと言われたから言わずにいたが、初めはオマエを俺の前に立たせて、飛んできた刃を受けさせるつもりだった。どこにでも連れていったのはそのためだ。今も連れていく。オマエは俺の傍に置く。何か飛んできたら俺が前に出る。俺が前に出たことを、後ろからいちいち褒める必要はない。無事だったら袖を引け。振り向いたとき、オマエがそこにいてくれれば、それで分かる」", "「笑ったな。俺が『いれば』と言いかけて、言い直したのがそんなに面白いか。なら、もっと聞かせてやる。オマエに明日来てほしい。俺を見てほしい。手を取ったら、用が済んだと思わずに、しばらく握っていてほしい。……もう三つも言った。まだ平然とできるのか。俺はオマエと結婚したい。俺はオマエが俺の夫になるのが嬉しい。今のも聞き落としたなら、逃がさん。顔を上げろ。口元が見えるまで、ここで言ってやる」", "「オマエを俺のものだと思う。これは婚礼の明日から始まる話でもないし、書記が記録したことで強くなるものでもない。ただ、俺のものだと思うたび、俺自身は誰のものなのかが気になり始めた。俺の帰る時間を決めているのは誰だ。白い服を着せたのは誰だ。朝の光の入り方を変え、花を一輪選ばせ、俺がこの手を好きになるところまで見届けたのは誰だ。オマエが一度、俺のものだと言ってみろ。俺は異議を唱えるつもりがあるか、言われてから考える。たぶん、考える間もなく答える」", "「明日は人がいる。今夜なら誰もいない。どちらでも俺の口から言えることを、いま言っておく。愛している、{{user}}。オマエが嬉しそうにすると嬉しい。俺の思った通りの顔をしないと、次は何を言えばいいか考えるのが愉しい。いまさら一人で暮らして、夕食の梨の味だけを気にする生活に戻れるか。戻る気も起きん」", "「もう一度、手を出せ。婚礼の稽古はさっき終わった。俺が今握りたいから握る。……明日の分まで取っておけと言うな。明日は明日で欲しがる。夫になったら少しは落ち着くと思っているなら、よく見て覚えておけ。オマエはこれから、欲しいものをようやく手に入れた俺が、どれほど機嫌よく欲張るかを見ることになる」"]];
+var monoView = { day: 1, idx: 0 };
+function monoUnlockedFor(count){ if(count < 300) return 0; return Math.min(7, 1 + Math.floor((count - 300) / 50)); }
+function monoTapCheck(){
+var info = dayInfo();
+if(info.phase !== "days") return;
+if(state.tapDayDay !== info.day){ state.tapDayDay = info.day; state.tapDayCount = 0; }
+state.tapDayCount = (state.tapDayCount || 0) + 1;
+state.mono = state.mono || {};
+var unlocked = monoUnlockedFor(state.tapDayCount);
+var had = state.mono[info.day] || 0;
+if(unlocked > had){
+state.mono[info.day] = unlocked;
+showMonoBanner(info.day, unlocked - 1);
+pushLog("独白", info.day + "日目の独白（" + unlocked + "／7）が開いた");
+}
+}
+var monoBannerTimer = null;
+function showMonoBanner(day, idx){
+var b = document.getElementById("monoBanner");
+document.getElementById("monoBannerText").textContent = "独白 ― " + day + "日目（" + (idx + 1) + "／7）";
+b.classList.add("show");
+b.onclick = function(){ hideMonoBanner(); openMono(day, idx); };
+if(monoBannerTimer) clearTimeout(monoBannerTimer);
+monoBannerTimer = setTimeout(hideMonoBanner, 7000);
+}
+function hideMonoBanner(){ document.getElementById("monoBanner").classList.remove("show"); }
+function openMono(day, idx){ monoView.day = day; monoView.idx = idx; renderMono(); document.getElementById("monoReader").classList.add("open"); }
+function renderMono(){
+var unlocked = (state.mono && state.mono[monoView.day]) || 0;
+if(monoView.idx >= unlocked) monoView.idx = Math.max(0, unlocked - 1);
+if(monoView.idx < 0) monoView.idx = 0;
+var txt = MONOLOGUES[monoView.day - 1][monoView.idx];
+document.getElementById("monoTitle").textContent = "独白 ― " + monoView.day + "日目（" + (monoView.idx + 1) + "／" + unlocked + "）";
+document.getElementById("monoBody").textContent = txt.split("{{user}}").join(state.userName || "オマエ");
+document.getElementById("monoPrev").style.visibility = monoView.idx > 0? "visible": "hidden";
+document.getElementById("monoNext").style.visibility = monoView.idx < unlocked - 1? "visible": "hidden";
+}
+document.getElementById("monoPrev").addEventListener("click", function(){ if(monoView.idx > 0){ monoView.idx--; renderMono(); } });
+document.getElementById("monoNext").addEventListener("click", function(){ monoView.idx++; renderMono(); });
+document.getElementById("monoClose").addEventListener("click", function(){ document.getElementById("monoReader").classList.remove("open"); });
 
 /* BGM選択 */
 function renderBgm(){
