@@ -225,6 +225,12 @@
   #menuList button{ padding-top:7px; padding-bottom:7px; margin-top:4px; margin-bottom:4px; }
   #monoDot{ display:none; position:absolute; top:6px; right:5px; width:9px; height:9px; border-radius:50%; background:#e5484d; box-shadow:0 0 6px rgba(229,72,77,.85); }
   #monoDot.on{ display:block; }
+  #fragBtn{ font-size:11px; letter-spacing:.16em; padding:6px 16px; }
+  .fragItem{ border:1px solid rgba(201,168,106,.3); border-radius:8px; padding:8px 10px; margin-top:8px; font-size:12px; }
+  #cerImg{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:top center; z-index:0; }
+  #cerVeil{ position:absolute; inset:0; background:linear-gradient(180deg, rgba(9,8,14,.42) 0%, rgba(9,8,14,.66) 55%, rgba(9,8,14,.85) 100%); z-index:1; }
+  #ceremony .cerStage, #ceremony .cerCard{ position:relative; z-index:2; }
+  #petals{ z-index:3; }
 </style>
 </head>
 <body>
@@ -242,6 +248,8 @@
 
 
 <div id="ceremony">
+  <img id="cerImg" alt="">
+  <div id="cerVeil"></div>
   <div class="cerStage" id="cerStep1">
     <svg class="cerRing" viewBox="0 0 200 200"><circle cx="100" cy="100" r="88"></circle></svg>
     <div class="cerTitle">結 婚 式</div>
@@ -346,6 +354,8 @@
       <p class="hint">日記・思い出・触れた記録・今の気分をまとめたプロンプトでChatGPTに飛びます。そこでアルからのお返事とプレゼントの画像がもらえます。</p>
       <div class="row"><button class="primary" id="presentBtn2">受け取る</button></div>
       <div id="chatImgs"></div>
+      <div class="row"><button id="fragBtn" style="display:none">fragment</button></div>
+      <div id="fragList"></div>
     </section>
 
     <section class="panel" id="panel-mood">
@@ -442,7 +452,7 @@
       <textarea id="profAppearance" rows="3" placeholder="見た目（髪・瞳・体格・雰囲気など）" style="width:100%; margin-top:8px; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"></textarea>
       <div class="row"><button id="profSave">設定を保存</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.75（2026-12-07、Weddingは5日目から）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.78（2026-12-07、式の背景に結婚式のアル）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -552,7 +562,7 @@ var STILLS = [
 
 function todayStr(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");}
 function defaultState(){
-return { started:false, startDate:null, score:0, daily:null, diaries:[], memories:[], taps:{ total:0, zones:{}}, log:[], mood:null, chatImgs:[], chatTexts:[], presentDate:"", weddingSeen:false, weddingGem:false, userProfile:{gender:"",appearance:""}, moodLog:[], tapDays:{}, lettersOpened:[], mainStill:0, userName:"", dailyDoneTotal:0, habits:[], greetKey:"", bgm:"orgel1", tutorialSeen:false, mono:{}, monoSeen:0, tapDayDay:0, tapDayCount:0};
+return { started:false, startDate:null, score:0, daily:null, diaries:[], memories:[], taps:{ total:0, zones:{}}, log:[], mood:null, chatImgs:[], chatTexts:[], promptLog:[], presentDate:"", weddingSeen:false, weddingGem:false, userProfile:{gender:"",appearance:""}, moodLog:[], tapDays:{}, lettersOpened:[], mainStill:0, userName:"", dailyDoneTotal:0, habits:[], greetKey:"", bgm:"orgel1", tutorialSeen:false, mono:{}, monoSeen:0, tapDayDay:0, tapDayCount:0};
 }
 function load(){
 try {
@@ -568,6 +578,7 @@ d.log = s.log || [];
 d.mood = (s.mood!== undefined && s.mood!== null)? s.mood: null;
 d.chatImgs = s.chatImgs || [];
 d.chatTexts = s.chatTexts || [];
+d.promptLog = s.promptLog || [];
 d.presentDate = s.presentDate || "";
 if(s.weddingSeen) d.weddingSeen = true;
 if(s.weddingGem) d.weddingGem = true;
@@ -862,7 +873,7 @@ document.getElementById("dailyBox").innerHTML = rows.map(function(r){
 return "<div class='mission" + (r[1]? " done": "") + "'><span>" + (r[1]? "✓ ": "") + esc(r[0]) + "</span><span class='pt'>+20</span></div>";
 }).join("");
 }
-function renderStills(){ renderMonoBtn();
+function renderStills(){ renderMonoBtn(); renderFrag();
 document.getElementById("scoreNow").textContent = state.score || 0;
 document.getElementById("scoreLabel").textContent = "SCORE " + (state.score || 0);
 document.getElementById("stillGrid").innerHTML = STILLS.map(function(s, i){
@@ -1198,12 +1209,33 @@ parts.push("【Sarcina】\nTe rog să realizezi următoarele trei lucruri.\n\n1)
 parts.push("【Reguli suplimentare — în japoneză, de urmat ca atare】\n【アルの愛情を行動で書く】\nその日、アルがプレイヤーのために何を決め、何を変え、何を彼女の手に渡したかを一つ描く。彼が愛情を向けるときに使える手段は、自分の時間、身の回りの品、王宮での権限、公の場での振る舞いなど。日記の小さな出来事に、王宮の段取りまで動かして応じてもよい。\n\n【手紙に一箇所だけ、アルの欲を出す】\n世話を焼く行動の中に、彼女を自分の傍に置きたい、最初に自分を呼ばせたい、彼女が動揺する顔を見たい、のいずれかがにじむ一文を置く。愛されているか確かめる質問はさせない。オマエが自分を選ぶことを前提に話す。弱みを見せる日は、気持ちを説明する代わりに、手袋を外す、目を隠している髪を上げるなど、一つの行動で見せる。\n\n【贈り物に使い道を持たせる】\nきっかけになった記録を一つ選び、贈り物の形・使い道・渡し方のどれかに反映する。手紙では、その品を使うと二人の間で何が起きるかを一つ伝える。翌日に続く仕掛けを使う日は、手紙に小さな約束を残す。「思いの解説」ではその約束の意味まで扱い、翌日の具体的な出来事は明かさない。\n\n【五日間で変化をつける】\n初日は、アルがプレイヤーの何を覚えているかが分かる。中盤は、彼女が望めばアルや王宮をどう動かせるかが分かる。式が近づいたら、二人きりで抱えていた関係を、アルが公の場でどう扱うかを描く。前日までの出力が入力にある場合は、贈り物や約束を一つ拾ってもよい。記録にないやり取りを共有の思い出として書かない。\n\n【記録の使い方】\n日記・思い出・タップ履歴・生活習慣を毎回すべて盛り込む必要はない。その日の手紙に効くものを選ぶ。原文を引用するときは一字も変えない。タップの回数は、数えていた事実そのものが相手を動揺させるときに使う。気分の色は品の布地や石、包装などに使い、色だけからプレイヤーの感情を決めつけない。\n\n【思いの解説】\nその品を選んだ根拠を記録から一つ挙げ、手紙のどの一文に独占欲や愛情が出ているかを説明する。初期と現在で、二人のどちらが相手を呼び、どちらが待つのか、誰が何を決められるのかなど、具体的な行動の変化を拾う。");
 return parts.join("\n\n");
 }
+var fragOpen = false;
+function savePrompt(kind, text){
+state.promptLog = state.promptLog || [];
+state.promptLog.unshift({ date: todayStr(), kind: kind, text: text });
+if(state.promptLog.length > 10) state.promptLog.length = 10;
+}
+function renderFrag(){
+var btn = document.getElementById("fragBtn"); if(!btn) return;
+var log = state.promptLog || [];
+btn.style.display = log.length? "": "none";
+var box = document.getElementById("fragList");
+if(!fragOpen){ box.innerHTML = ""; return; }
+box.innerHTML = log.map(function(p, i){
+return "<div class='fragItem'><div>" + p.date + " ・ " + p.kind + "のプロンプト</div><div class='row'><button data-frag='" + i + "'>コピー</button></div></div>";
+}).join("");
+box.querySelectorAll("[data-frag]").forEach(function(b){ b.addEventListener("click", function(){
+var p = (state.promptLog || [])[+b.getAttribute("data-frag")]; if(!p) return;
+if(navigator.clipboard) navigator.clipboard.writeText(p.text).then(function(){ toast("コピーした"); }, function(){ toast("コピーできなかった"); });
+}); });
+}
 function goPresent(){
 if(notStarted()) return;
 if(state.presentDate === todayStr()){ toast("本日のプレゼントは受け取り済みだ"); return; }
 if(!confirm("プレゼントは一日一度しか受け取れません。本日のプレゼントを受け取りますか？")) return;
 state.presentDate = todayStr();
 var prompt = (dayInfo().phase === "wedding")? buildWeddingGemPrompt(): buildPresentPrompt();
+savePrompt(dayInfo().phase === "wedding"? "宝石": "プレゼント", prompt);
 if(navigator.clipboard) navigator.clipboard.writeText(prompt).catch(function(){});
 pushLog("贈り物", "ChatGPTにプレゼントをもらいに行った");
 save(state); render();
@@ -1217,6 +1249,7 @@ window.open("https://chatgpt.com/", "_blank");
 }
 }
 document.getElementById("presentBtn2").addEventListener("click", goPresent);
+document.getElementById("fragBtn").addEventListener("click", function(){ fragOpen = !fragOpen; renderFrag(); });
 
 /* 稽古 */
 var gTimer = null, gScore = 0, gLeft = 30;
@@ -1400,6 +1433,7 @@ function showWedGem(){ document.getElementById("wedGem").classList.add("open"); 
 document.getElementById("wedGemLater").addEventListener("click", function(){ document.getElementById("wedGem").classList.remove("open"); });
 document.getElementById("wedGemTake").addEventListener("click", function(){
 var prompt = buildWeddingGemPrompt();
+savePrompt("宝石", prompt);
 state.weddingGem = true; state.presentDate = todayStr(); save(state);
 document.getElementById("wedGem").classList.remove("open");
 pushLog("結婚式のプレゼント（宝石）を受け取った");
@@ -1429,6 +1463,7 @@ el.appendChild(s);
 });
 }
 function openCeremony(){
+var ci = document.getElementById("cerImg"); if(ci && STILLS[4] && STILLS[4].src) ci.src = STILLS[4].src;
 document.getElementById("ceremony").classList.add("open");
 mbCurrent = "wedding"; if(mbCtx) applyBgm();
 vowIdx = 0;
