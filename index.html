@@ -442,7 +442,7 @@
       <textarea id="profAppearance" rows="3" placeholder="見た目（髪・瞳・体格・雰囲気など）" style="width:100%; margin-top:8px; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"></textarea>
       <div class="row"><button id="profSave">設定を保存</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.73（2026-12-07、独白ボタン）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.74（2026-12-07、宝石カードの再表示）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -1446,7 +1446,7 @@ save(state);
 }
 say(weddingLine());
 render();
-if(firstTime && !state.weddingGem) setTimeout(showWedGem, 900);
+if(dayInfo().phase === "wedding" && !state.weddingGem) setTimeout(showWedGem, 900);
 }
 function spawnPetals(){
 var box = document.getElementById("petals");
