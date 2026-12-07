@@ -157,6 +157,9 @@
   .mcard{ aspect-ratio:3/4; font-size:26px; border:1px solid rgba(201,168,106,.45); border-radius:8px; background:#1b1b23; color:var(--gold); display:flex; align-items:center; justify-content:center; padding:0; margin:0; }
   .mcard.open{ background:#26232e; }
   .mcard.done{ background:rgba(201,168,106,.18); border-color:var(--gold); }
+  .bgmList{ display:flex; flex-direction:column; gap:9px; margin-top:14px; }
+  .bgmOpt{ text-align:left; }
+  .bgmOpt.sel{ border-color:var(--gold); background:rgba(201,168,106,.16); color:var(--gold); }
 </style>
 </head>
 <body>
@@ -191,6 +194,7 @@
   <button data-panel="panel-still">🖼️ Stills</button>
   <button data-panel="panel-record">🗂️ Records</button>
   <button data-panel="panel-habit">🌿 Habits</button>
+  <button data-panel="panel-bgm">🎵 BGM</button>
 </nav>
 
 <main id="stage">
@@ -282,6 +286,18 @@
       <div id="stillGrid"></div>
     </section>
 
+    <section class="panel" id="panel-bgm">
+      <h2>B G M</h2>
+      <p class="hint">流れる音を選べます。エレガントなオルゴールのループと、環境音のみ（暖炉）があります。</p>
+      <div class="bgmList">
+        <button class="bgmOpt" data-bgm="orgel1">オルゴール I ― 朝の庭</button>
+        <button class="bgmOpt" data-bgm="orgel2">オルゴール II ― ワルツ</button>
+        <button class="bgmOpt" data-bgm="orgel3">オルゴール III ― 夜想</button>
+        <button class="bgmOpt" data-bgm="ambient">環境音のみ ― 暖炉</button>
+        <button class="bgmOpt" data-bgm="off">無音</button>
+      </div>
+    </section>
+
     <section class="panel" id="panel-habit">
       <h2>生 活 習 慣</h2>
       <p class="hint">{{user}}の生活習慣を、1行に1つずつ書いてください。アルが折に触れて、その習慣に合わせた言葉をかけます。ChatGPTへのプレゼントにも含まれます。</p>
@@ -295,7 +311,7 @@
       <div id="logList" style="margin-top:10px"></div>
       <div class="row" style="margin-top:26px"><input id="nameInput2" type="text" maxlength="20" placeholder="あなたの名前" autocomplete="off" style="flex:1; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"><button id="nameSaveBtn" style="flex:0 0 auto">名前を保存</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.40（2026-12-07、プレゼントと言葉なし・手紙は雛形）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.41（2026-12-07、BGM選択）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -402,7 +418,7 @@ var STILLS = [
 
 function todayStr(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");}
 function defaultState(){
-return { started:false, startDate:null, score:0, daily:null, diaries:[], memories:[], taps:{ total:0, zones:{}}, log:[], mood:null, chatImgs:[], lettersOpened:[], mainStill:0, userName:"", dailyDoneTotal:0, habits:[], greetKey:""};
+return { started:false, startDate:null, score:0, daily:null, diaries:[], memories:[], taps:{ total:0, zones:{}}, log:[], mood:null, chatImgs:[], lettersOpened:[], mainStill:0, userName:"", dailyDoneTotal:0, habits:[], greetKey:"", bgm:"orgel1"};
 }
 function load(){
 try {
@@ -427,6 +443,7 @@ if(s.userName) d.userName = s.userName;
 if(s.dailyDoneTotal) d.dailyDoneTotal = s.dailyDoneTotal;
 if(s.habits) d.habits = s.habits;
 if(s.greetKey) d.greetKey = s.greetKey;
+if(s.bgm) d.bgm = s.bgm;
 return d;
 }
 } catch(e){}
@@ -692,6 +709,7 @@ function render(){
 document.getElementById("speechText").textContent = speech;
 var _hi = document.getElementById("habitInput");
 if(_hi && document.activeElement !== _hi) _hi.value = (state.habits || []).join("\n");
+renderBgm();
 var _ms = STILLS[state.mainStill || 0];
 if(_ms && _ms.src) document.getElementById("alImg").src = _ms.src;
 renderDay();
@@ -1025,6 +1043,19 @@ toast("稽古おわり スコア " + gScore);
 }, 1000);
 });
 
+/* BGM選択 */
+function renderBgm(){
+document.querySelectorAll("[data-bgm]").forEach(function(b){
+b.classList.toggle("sel", (state.bgm || "orgel1") === b.getAttribute("data-bgm"));
+});
+}
+document.getElementById("panel-bgm").addEventListener("click", function(e){
+var b = e.target.closest("[data-bgm]");
+if(!b) return;
+setBgm(b.getAttribute("data-bgm"));
+toast("BGMを切り替えた");
+});
+
 /* 生活習慣の保存 */
 document.getElementById("habitSave").addEventListener("click", function(){
 var lines = document.getElementById("habitInput").value.split("\n").map(function(s){ return s.trim(); }).filter(function(s){ return s; });
@@ -1091,22 +1122,22 @@ startMusicBox();
 setTimeout(function(){ intro.style.display = "none";}, 750);
 });
 
-/* ===== オルゴール（Web Audioで小さくループ再生） ===== */
-var mbCtx = null, mbMaster = null, mbEvents = [], mbIdx = 0, mbLoopStart = 0, mbTimer = null;
-var MB_BEAT = 0.92, MB_TOTAL = 48;
-(function(){
-var mel = [[76,1],[79,1],[81,1],[79,1],[76,1.5],[74,0.5],[72,2],
-[74,1],[76,1],[79,1],[76,1],[74,1.5],[71,0.5],[72,2],
-[76,1],[79,1],[84,1],[81,1],[79,1.5],[76,0.5],[74,2],
-[76,1],[74,1],[72,1],[74,1],[72,4],
-[0,1],[76,1],[79,1],[81,1],[79,1.5],[76,0.5],[74,2],
-[72,1],[74,1],[76,1],[74,1],[72,4]];
-var bass = [48,45,53,48,48,45,53,55,48,45,53,48];
-var b = 0;
-mel.forEach(function(n){ if(n[0] > 0) mbEvents.push({ beat: b, midi: n[0], vol: 0.5, dur: 2.3 }); b += n[1]; });
-bass.forEach(function(m, i){ mbEvents.push({ beat: i * 4, midi: m, vol: 0.26, dur: 3.4 }); });
-mbEvents.sort(function(a, c){ return a.beat - c.beat; });
-})();
+/* ===== BGM（オルゴール／環境音） ===== */
+var mbCtx = null, mbMaster = null, mbTimer = null;
+var mbEvents = [], mbIdx = 0, mbLoopStart = 0, mbBeat = 0.92, mbTotal = 48;
+var ambNodes = null, ambCrackle = null;
+function buildEvents(mel, bass, bassStep){
+var evs = [], b = 0;
+mel.forEach(function(n){ if(n[0] > 0) evs.push({ beat: b, midi: n[0], vol: 0.5, dur: 2.3 }); b += n[1]; });
+bass.forEach(function(m, i){ evs.push({ beat: i * bassStep, midi: m, vol: 0.26, dur: 3.4 }); });
+evs.sort(function(a, c){ return a.beat - c.beat; });
+return evs;
+}
+var MB_TRACKS = {
+orgel1: { beat: 0.92, total: 48, events: buildEvents([[76,1],[79,1],[81,1],[79,1],[76,1.5],[74,0.5],[72,2],[74,1],[76,1],[79,1],[76,1],[74,1.5],[71,0.5],[72,2],[76,1],[79,1],[84,1],[81,1],[79,1.5],[76,0.5],[74,2],[76,1],[74,1],[72,1],[74,1],[72,4],[0,1],[76,1],[79,1],[81,1],[79,1.5],[76,0.5],[74,2],[72,1],[74,1],[76,1],[74,1],[72,4]], [48,45,53,48,48,45,53,55,48,45,53,48], 4) },
+orgel2: { beat: 0.78, total: 36, events: buildEvents([[76,1],[79,1],[84,1],[83,1],[79,1],[76,1],[81,1],[84,1],[83,1],[79,3],[77,1],[81,1],[79,1],[76,1],[74,1],[72,1],[74,1],[76,1],[79,1],[76,3],[76,1],[79,1],[84,1],[86,1],[84,1],[83,1],[81,1],[79,1],[77,1],[76,3],[74,1],[76,1],[77,1],[79,3]], [48,43,45,43,41,43,48,43,45,43,41,43], 3) },
+orgel3: { beat: 1.05, total: 32, events: buildEvents([[69,2],[72,1],[76,1],[74,3],[71,1],[72,2],[69,1],[67,1],[69,4],[69,2],[72,1],[76,1],[79,2],[76,1],[74,1],[72,2],[71,1],[67,1],[69,4]], [45,41,43,45,45,41,43,45], 4) }
+};
 function mbNote(midi, t, vol, dur){
 var f = 440 * Math.pow(2, (midi - 69) / 12);
 var g = mbCtx.createGain();
@@ -1124,12 +1155,55 @@ g.connect(mbMaster);
 function mbSchedule(){
 while(true){
 var ev = mbEvents[mbIdx];
-var t = mbLoopStart + ev.beat * MB_BEAT;
+var t = mbLoopStart + ev.beat * mbBeat;
 if(t > mbCtx.currentTime + 0.6) break;
 if(t >= mbCtx.currentTime - 0.1) mbNote(ev.midi, Math.max(t, mbCtx.currentTime + 0.02), ev.vol, ev.dur);
 mbIdx++;
-if(mbIdx >= mbEvents.length){ mbIdx = 0; mbLoopStart += MB_TOTAL * MB_BEAT; }
+if(mbIdx >= mbEvents.length){ mbIdx = 0; mbLoopStart += mbTotal * mbBeat; }
 }
+}
+function stopBgmNodes(){
+if(mbTimer){ clearInterval(mbTimer); mbTimer = null; }
+if(ambCrackle){ clearInterval(ambCrackle); ambCrackle = null; }
+if(ambNodes){ try{ ambNodes.src.stop(); }catch(e){} ambNodes = null; }
+}
+function startAmbient(){
+var len = 2 * mbCtx.sampleRate;
+var buf = mbCtx.createBuffer(1, len, mbCtx.sampleRate);
+var d = buf.getChannelData(0); var last = 0;
+for(var i = 0; i < len; i++){ var w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+var src = mbCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+var lp = mbCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420;
+var g = mbCtx.createGain(); g.gain.value = 0.4;
+src.connect(lp); lp.connect(g); g.connect(mbCtx.destination); src.start();
+ambNodes = { src: src };
+ambCrackle = setInterval(function(){
+if(!mbCtx || Math.random() > 0.55) return;
+var t = mbCtx.currentTime + 0.02;
+var nb = mbCtx.createBuffer(1, 2205, mbCtx.sampleRate);
+var nd = nb.getChannelData(0);
+for(var i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nd.length);
+var s = mbCtx.createBufferSource(); s.buffer = nb;
+var bp = mbCtx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 900 + Math.random() * 1700; bp.Q.value = 1.1;
+var cg = mbCtx.createGain(); cg.gain.value = 0.04 + Math.random() * 0.1;
+s.connect(bp); bp.connect(cg); cg.connect(mbCtx.destination); s.start(t);
+}, 380);
+}
+function applyBgm(){
+if(!mbCtx) return;
+stopBgmNodes();
+var mode = state.bgm || "orgel1";
+if(mode === "off") return;
+if(mode === "ambient"){ startAmbient(); return; }
+var tr = MB_TRACKS[mode] || MB_TRACKS.orgel1;
+mbEvents = tr.events; mbBeat = tr.beat; mbTotal = tr.total;
+mbIdx = 0; mbLoopStart = mbCtx.currentTime + 0.1;
+mbTimer = setInterval(mbSchedule, 200);
+mbSchedule();
+}
+function setBgm(mode){
+state.bgm = mode; save(state); renderBgm();
+if(mbCtx){ if(mbCtx.state === "suspended") mbCtx.resume(); applyBgm(); }
 }
 function startMusicBox(){
 if(mbCtx){ if(mbCtx.state === "suspended") mbCtx.resume(); return; }
@@ -1141,9 +1215,7 @@ var dly = mbCtx.createDelay(1); dly.delayTime.value = 0.29;
 var fb = mbCtx.createGain(); fb.gain.value = 0.22;
 var wet = mbCtx.createGain(); wet.gain.value = 0.10;
 mbMaster.connect(dly); dly.connect(fb); fb.connect(dly); dly.connect(wet); wet.connect(mbCtx.destination);
-mbIdx = 0; mbLoopStart = mbCtx.currentTime + 0.1;
-mbTimer = setInterval(mbSchedule, 200);
-mbSchedule();
+applyBgm();
 }catch(e){}
 }
 document.addEventListener("pointerdown", function(){ if(mbCtx && mbCtx.state === "suspended") mbCtx.resume(); });
