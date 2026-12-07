@@ -423,12 +423,14 @@
 
     <section class="panel" id="panel-bgm">
       <h2>B G M</h2>
-      <p class="hint">流れる音を選べます。エレガントなオルゴールのループと、環境音のみ（暖炉）があります。</p>
+      <p class="hint">流れる音を選べます。オルゴールのループ、環境音＋ピアノ、雨の音＋ジャズ、環境音のみ（暖炉）があります。</p>
       <div class="bgmList">
         <button class="bgmOpt" data-bgm="orgel1">オルゴール I ― 朝の庭</button>
         <button class="bgmOpt" data-bgm="orgel2">オルゴール II ― ワルツ</button>
         <button class="bgmOpt" data-bgm="orgel3">オルゴール III ― 夜想</button>
         <button class="bgmOpt" data-bgm="wedding">オルゴール IV ― ウェディング</button>
+        <button class="bgmOpt" data-bgm="pianoamb">環境音＋ピアノ</button>
+        <button class="bgmOpt" data-bgm="rainjazz">雨の音＋ジャズ</button>
         <button class="bgmOpt" data-bgm="ambient">環境音のみ ― 暖炉</button>
         <button class="bgmOpt" data-bgm="off">無音</button>
       </div>
@@ -452,7 +454,7 @@
       <textarea id="profAppearance" rows="3" placeholder="見た目（髪・瞳・体格・雰囲気など）" style="width:100%; margin-top:8px; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"></textarea>
       <div class="row"><button id="profSave">設定を保存</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.78（2026-12-07、式の背景に結婚式のアル）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.79（2026-12-07、BGM2種追加）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -1686,11 +1688,36 @@ bass.forEach(function(m, i){ evs.push({ beat: i * bassStep, midi: m, vol: 0.26, 
 evs.sort(function(a, c){ return a.beat - c.beat; });
 return evs;
 }
+var mbVoice = "orgel";
+function buildJazz(){
+var evs = [];
+var chords = [
+{ root:41, tones:[53,57,60,64] }, { root:40, tones:[52,55,59,62] },
+{ root:38, tones:[50,53,57,60] }, { root:36, tones:[48,52,55,59] },
+{ root:41, tones:[53,57,60,64] }, { root:43, tones:[50,53,55,59] },
+{ root:36, tones:[48,52,55,59] }, { root:38, tones:[50,53,57,60] }
+];
+var mel = [76,79,77,76,74,72,74,71,72,76,79,77,76,74,72,0];
+chords.forEach(function(ch, bar){
+var base = bar * 4;
+evs.push({ beat: base, midi: ch.root, vol: 0.30, dur: 1.7 });
+evs.push({ beat: base + 2, midi: ch.root + 7, vol: 0.24, dur: 1.4 });
+var stabs = (bar % 2 === 0)? [0, 1.66, 3]: [0, 2.33];
+stabs.forEach(function(sb){
+ch.tones.forEach(function(tn){ evs.push({ beat: base + sb, midi: tn, vol: 0.11, dur: 1.0 }); });
+});
+});
+mel.forEach(function(mn, i){ if(mn) evs.push({ beat: i * 2, midi: mn, vol: 0.30, dur: 1.9 }); });
+evs.sort(function(a, c){ return a.beat - c.beat; });
+return evs;
+}
 var MB_TRACKS = {
 orgel1: { beat: 0.92, total: 48, events: buildEvents([[76,1],[79,1],[81,1],[79,1],[76,1.5],[74,0.5],[72,2],[74,1],[76,1],[79,1],[76,1],[74,1.5],[71,0.5],[72,2],[76,1],[79,1],[84,1],[81,1],[79,1.5],[76,0.5],[74,2],[76,1],[74,1],[72,1],[74,1],[72,4],[0,1],[76,1],[79,1],[81,1],[79,1.5],[76,0.5],[74,2],[72,1],[74,1],[76,1],[74,1],[72,4]], [48,45,53,48,48,45,53,55,48,45,53,48], 4) },
 orgel2: { beat: 0.78, total: 36, events: buildEvents([[76,1],[79,1],[84,1],[83,1],[79,1],[76,1],[81,1],[84,1],[83,1],[79,3],[77,1],[81,1],[79,1],[76,1],[74,1],[72,1],[74,1],[76,1],[79,1],[76,3],[76,1],[79,1],[84,1],[86,1],[84,1],[83,1],[81,1],[79,1],[77,1],[76,3],[74,1],[76,1],[77,1],[79,3]], [48,43,45,43,41,43,48,43,45,43,41,43], 3) },
 orgel3: { beat: 1.05, total: 32, events: buildEvents([[69,2],[72,1],[76,1],[74,3],[71,1],[72,2],[69,1],[67,1],[69,4],[69,2],[72,1],[76,1],[79,2],[76,1],[74,1],[72,2],[71,1],[67,1],[69,4]], [45,41,43,45,45,41,43,45], 4) },
-wedding: { beat: 1.0, total: 48, events: buildEvents([[76,2],[79,1],[84,1],[83,2],[79,1],[76,1],[81,2],[84,1],[83,1],[79,4],[81,2],[84,1],[81,1],[84,2],[79,1],[76,1],[77,2],[81,1],[84,1],[83,4],[88,2],[84,1],[81,1],[86,2],[83,1],[79,1],[84,2],[81,1],[79,1],[76,4]], [48,55,57,52,53,48,41,43,48,53,55,48], 4) }
+wedding: { beat: 1.0, total: 48, events: buildEvents([[76,2],[79,1],[84,1],[83,2],[79,1],[76,1],[81,2],[84,1],[83,1],[79,4],[81,2],[84,1],[81,1],[84,2],[79,1],[76,1],[77,2],[81,1],[84,1],[83,4],[88,2],[84,1],[81,1],[86,2],[83,1],[79,1],[84,2],[81,1],[79,1],[76,4]], [48,55,57,52,53,48,41,43,48,53,55,48], 4) },
+pianoamb: { beat: 1.12, total: 32, voice: "piano", noise: "wind", events: buildEvents([[76,2],[79,1],[81,1],[79,2],[76,1],[74,1],[72,2],[74,1],[76,1],[79,2],[76,2],[74,2],[72,1],[71,1],[72,2],[74,2],[76,2],[74,1],[72,1],[69,4]], [48,45,41,43,48,45,41,43], 4) },
+rainjazz: { beat: 0.55, total: 32, voice: "piano", noise: "rain", events: buildJazz() }
 };
 function mbNote(midi, t, vol, dur){
 var f = 440 * Math.pow(2, (midi - 69) / 12);
@@ -1703,7 +1730,7 @@ var o = mbCtx.createOscillator(); o.type = "sine"; o.frequency.value = freq;
 var og = mbCtx.createGain(); og.gain.value = ratio;
 o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.1);
 }
-tone(f, 1); tone(f * 4, 0.22); tone(f * 9.96, 0.05);
+if(mbVoice === "piano"){ tone(f, 1); tone(f * 2, 0.45); tone(f * 3, 0.18); tone(f * 4, 0.07); } else { tone(f, 1); tone(f * 4, 0.22); tone(f * 9.96, 0.05); }
 g.connect(mbMaster);
 }
 function mbSchedule(){
@@ -1743,6 +1770,40 @@ var cg = mbCtx.createGain(); cg.gain.value = 0.04 + Math.random() * 0.1;
 s.connect(bp); bp.connect(cg); cg.connect(mbCtx.destination); s.start(t);
 }, 380);
 }
+function startWind(){
+var len = 2 * mbCtx.sampleRate;
+var buf = mbCtx.createBuffer(1, len, mbCtx.sampleRate);
+var d = buf.getChannelData(0); var last = 0;
+for(var i = 0; i < len; i++){ var w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+var src = mbCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+var lp = mbCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 260;
+var g = mbCtx.createGain(); g.gain.value = 0.13;
+src.connect(lp); lp.connect(g); g.connect(mbCtx.destination); src.start();
+ambNodes = { src: src };
+}
+function startRain(){
+var len = 2 * mbCtx.sampleRate;
+var buf = mbCtx.createBuffer(1, len, mbCtx.sampleRate);
+var d = buf.getChannelData(0);
+for(var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+var src = mbCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+var lp = mbCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1100;
+var hp = mbCtx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 250;
+var g = mbCtx.createGain(); g.gain.value = 0.05;
+src.connect(lp); lp.connect(hp); hp.connect(g); g.connect(mbCtx.destination); src.start();
+ambNodes = { src: src };
+ambCrackle = setInterval(function(){
+if(!mbCtx || Math.random() > 0.8) return;
+var t = mbCtx.currentTime + 0.02;
+var nb = mbCtx.createBuffer(1, 1200, mbCtx.sampleRate);
+var nd = nb.getChannelData(0);
+for(var i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nd.length);
+var s = mbCtx.createBufferSource(); s.buffer = nb;
+var bp = mbCtx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1800 + Math.random() * 1400; bp.Q.value = 1.4;
+var cg = mbCtx.createGain(); cg.gain.value = 0.012 + Math.random() * 0.02;
+s.connect(bp); bp.connect(cg); cg.connect(mbCtx.destination); s.start(t);
+}, 130);
+}
 function applyBgm(){
 if(!mbCtx) return;
 stopBgmNodes();
@@ -1750,8 +1811,10 @@ var mode = mbCurrent || state.bgm || "orgel1";
 if(mode === "off") return;
 if(mode === "ambient"){ startAmbient(); return; }
 var tr = MB_TRACKS[mode] || MB_TRACKS.orgel1;
+mbVoice = tr.voice || "orgel";
 mbEvents = tr.events; mbBeat = tr.beat; mbTotal = tr.total;
 mbIdx = 0; mbLoopStart = mbCtx.currentTime + 0.1;
+if(tr.noise === "rain") startRain(); else if(tr.noise === "wind") startWind();
 mbTimer = setInterval(mbSchedule, 200);
 mbSchedule();
 }
