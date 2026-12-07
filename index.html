@@ -418,7 +418,7 @@
       <div id="logList" style="margin-top:10px"></div>
       <div class="row" style="margin-top:26px"><input id="nameInput2" type="text" maxlength="20" placeholder="あなたの名前" autocomplete="off" style="flex:1; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"><button id="nameSaveBtn" style="flex:0 0 auto">名前を保存</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.65（2026-12-07、結婚式の演出）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.66（2026-12-07、誓いの台詞）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -1264,7 +1264,7 @@ toast("稽古おわり スコア " + gScore);
 var TUT_STEPS = [{"t": "ようこそ", "b": "アルバート・ツェペシとの結婚までの5日間を過ごすゲームです。「始める」を押した日が1日目になり、実際の日付で1日ずつ進みます。6日目の朝、結婚式を迎えます。"}, {"t": "名前を入れる", "b": "「始める」の窓であなたの名前を入れると、アルが名前で呼んでくれます。手紙の宛名も名前になります。名前はあとから「記録」のところで変えられます。"}, {"t": "アルに触れる", "b": "アルをタップすると、触れた場所で台詞が変わります。髪・目・鼻・口・首・肩・胸・腰・手の9か所です。スチルごとに、触れる場所の位置も変わります。"}, {"t": "デイリーとスチル", "b": "毎日のデイリー（日記・気分・触れる・ミニゲーム）をこなすとスコアが貯まり、新しいスチルが解放されます。デイリーをこなすほど、タップの台詞も少しずつ増えていきます。解放したスチルは「スチル」からメインと入れ替えられます。"}, {"t": "日記と思い出と気分", "b": "日記は1日1回、400字まで書けます。zetaでの会話は「思い出」に貼って残せます。今の気分は色で伝えます。色に感情の名前は付きません。"}, {"t": "手紙とプレゼント", "b": "毎朝、アルからの手紙が届きます。「手紙」から読めます。「Present」の「受け取る」では、日記・思い出・タップ履歴をまとめてChatGPTに渡して、プレゼントと手紙を受け取れます。もらった画像は「しまう」でコレクションに残ります。"}, {"t": "音と進み方", "b": "「BGM」から、オルゴール3曲と環境音（暖炉）を選べます。日にちは現実の時間で進むので、無理のないペースでどうぞ。結婚式の日を、楽しみに。"}];
 var tutIdx = 0;
 /* 結婚式の演出 */
-var VOW_LINES = ["（誓いの台詞はここに入ります）"];
+var VOW_LINES = ["オマエは俺の伴侶だ。", "俺が決めた。法が認めた。", "誰にも否やは言わせない。", "どこの誰に向かってもオマエが伴侶だと、そういう。", "オマエが俺を伴侶と思うことを、俺は生涯疑わない。", "誓いの言葉は聞かん。", "分かりきっていることだ。", "愛してる。"];
 var vowIdx = 0;
 function cerShow(id){
 ["cerStep1","cerStep2","cerStep3","cerStep4","cerStep5"].forEach(function(s){ document.getElementById(s).style.display = s === id? "": "none"; });
