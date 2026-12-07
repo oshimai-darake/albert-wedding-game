@@ -328,7 +328,7 @@
       <div id="logList" style="margin-top:10px"></div>
       <div class="row" style="margin-top:26px"><input id="nameInput2" type="text" maxlength="20" placeholder="あなたの名前" autocomplete="off" style="flex:1; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"><button id="nameSaveBtn" style="flex:0 0 auto">名前を保存</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.43（2026-12-07、バーにスコア表示）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.44（2026-12-07、メニュー選択で台詞）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -548,7 +548,7 @@ document.getElementById("menuList").classList.remove("open");
 }
 function closeSheet(){ document.getElementById("sheet").classList.remove("open"); document.body.classList.remove("sheet-open");}
 document.getElementById("dailyBtn").addEventListener("click", function(){
-openSheet("panel-daily");
+menuToPanel("panel-daily");
 });
 document.getElementById("diaryWriteBtn").addEventListener("click", function(){
 if(notStarted()) return;
@@ -563,10 +563,18 @@ document.getElementById("menuBtn").addEventListener("click", function(e){
 e.stopPropagation();
 document.getElementById("menuList").classList.toggle("open");
 });
+var MENU_LINES = {"panel-present": "……受け取りたいのか。なら、日記も思い出も、全部持ってこい。", "panel-mood": "気分か。……色でいい。見せてみろ。", "panel-diary": "日記か。好きに書け。ただし、秘密にする自由があると思うな。", "panel-memory": "思い出だと。……大事なものなんだろう。しまっておけ。", "panel-letter": "手紙なら、そこにある。……もう読んだのか。", "panel-game": "稽古か。……いいだろう、相手をしてやる。", "panel-daily": "今日の務めか。……こなしてみせろ。", "panel-still": "スチルだと。……好きな姿でいろ、ということか。", "panel-record": "記録か。……俺との日々が、そこに残っている。", "panel-habit": "オマエの習慣か。……聞かせてみろ。", "panel-bgm": "音か。……好きなものを流せ。"};
+var menuTimer = null;
+function menuToPanel(pid){
+say(MENU_LINES[pid] || "……なんだ。");
+if(menuTimer) clearTimeout(menuTimer);
+menuTimer = setTimeout(function(){ openSheet(pid); }, 1600);
+}
 document.getElementById("menuList").addEventListener("click", function(e){
 var b = e.target.closest("[data-panel]");
 if(!b) return;
-openSheet(b.getAttribute("data-panel"));
+document.getElementById("menuList").classList.remove("open");
+menuToPanel(b.getAttribute("data-panel"));
 });
 document.addEventListener("click", function(e){
 var ml = document.getElementById("menuList");
@@ -1077,7 +1085,7 @@ document.getElementById("tutNext").textContent = tutIdx === TUT_STEPS.length - 1
 document.getElementById("tutNext").addEventListener("click", function(){ if(tutIdx < TUT_STEPS.length - 1){ tutIdx++; renderTut(); } else closeTutorial(); });
 document.getElementById("tutPrev").addEventListener("click", function(){ if(tutIdx > 0){ tutIdx--; renderTut(); } });
 document.getElementById("tutSkip").addEventListener("click", closeTutorial);
-document.getElementById("tutBtn").addEventListener("click", function(){ document.getElementById("menuList").classList.remove("open"); openTutorial(); });
+document.getElementById("tutBtn").addEventListener("click", function(){ document.getElementById("menuList").classList.remove("open"); say("遊び方だと。……最初から教えてやる。"); if(menuTimer) clearTimeout(menuTimer); menuTimer = setTimeout(openTutorial, 1600); });
 
 /* BGM選択 */
 function renderBgm(){
