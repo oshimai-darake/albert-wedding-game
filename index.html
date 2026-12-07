@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>アルバート・ツェペシ ― 結婚までの5日間（試作）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Zen+Old+Mincho:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  @font-face{ font-family:"せのびゴシック"; src:url(senobi-Regular.woff2) format("woff2"); font-weight:400; }
+  @font-face{ font-family:"せのびゴシック"; src:url(senobi-Bold.woff2) format("woff2"); font-weight:700; }
+  :root{
+    --bg:#101014; --panel:#1a1a20; --line:#2c2c36;
+    --ink:#ece7db; --muted:#9a958a; --gold:#c9a86a; --accent:#8a6d3b;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; }
+  body{ background:var(--bg); color:var(--ink); font-family:"せのびゴシック","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; overflow:hidden; }
+  /* ===== Banner ===== */
+  #banner{ position:relative; display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid rgba(201,168,106,.55); background:linear-gradient(180deg,#191922,#101014); z-index:60; }
+  .bleft{ flex:1 1 auto; min-width:0; text-align:left; }
+  #banner .btitle{ font-family:"Cinzel",serif; font-size:16px; letter-spacing:.07em; color:#e8d9ae; white-space:nowrap; }
+  #banner .bday{ margin-left:0; text-align:left; font-size:12.5px; color:var(--gold); line-height:1.5; white-space:nowrap; }
+  #banner .bday .remain{ display:inline; margin-left:7px; color:var(--muted); font-size:11px; }
+  #dailyBtn, #menuBtn{ flex:0 0 auto; width:42px; height:42px; font-size:16px; color:#e8d9ae; background:transparent; border:none; cursor:pointer; }
+  /* ===== Menu dropdown ===== */
+  #menuList{ display:none; position:fixed; top:88px; right:10px; width:min(54vw,208px); background:#17171e; border:1px solid rgba(201,168,106,.65); box-shadow:0 14px 34px rgba(0,0,0,.6), inset 0 0 0 3px #17171e, inset 0 0 0 4px rgba(201,168,106,.3); border-radius:4px; z-index:120; padding:8px; }
+  #menuList.open{ display:block; }
+  #menuList button{ display:block; width:100%; text-align:left; padding:13px 14px; margin:2px 0; font-size:14.5px; color:var(--ink); background:transparent; border:1px solid transparent; border-radius:4px; cursor:pointer; font-family:inherit; letter-spacing:.05em; }
+  #menuList button:active{ background:#22222a; border-color:rgba(201,168,106,.4); }
+  #menuList .mhead{ font-size:11px; color:var(--muted); letter-spacing:.14em; padding:6px 14px 2px; }
+  /* ===== Stage ===== */
+  #stage{ display:flex; flex-direction:column; height:calc(100dvh - 84px); }
+  #stageWrap{ position:relative; flex:1; display:flex; align-items:flex-start; justify-content:center; overflow:hidden; padding-top:8px; }
+  #al-figure{ position:relative; z-index:260; width:min(94vw, 62dvh); }
+  body.sheet-open #al-figure, body.menu-open #al-figure{ z-index:0; cursor:pointer; -webkit-tap-highlight-color:transparent; user-select:none; touch-action:manipulation; }
+  #al-figure img{ width:100%; display:block; border-radius:6px; border:1px solid rgba(201,168,106,.55); }
+  #al-figure:active{ transform:scale(.998); }
+  #startBox{ display:none; position:absolute; left:50%; top:calc(min(94vw, 62dvh) * .88 + 8px); transform:translate(-50%,-50%); width:70%; max-width:290px; background:rgba(18,16,12,.68); backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px); border:1px solid rgba(201,168,106,.6); border-radius:12px; padding:18px 20px; text-align:center; z-index:265; box-shadow:0 16px 36px rgba(0,0,0,.55), 0 4px 12px rgba(0,0,0,.35); animation:floaty 6s ease-in-out infinite; }
+  @keyframes floaty{ 0%,100%{ transform:translate(-50%,-50%); } 50%{ transform:translate(-50%,calc(-50% - 4px)); } }
+  #startBox .stitle{ color:var(--gold); letter-spacing:.1em; font-size:12px; margin-bottom:7px; font-weight:700; }
+  #startBox p{ font-size:11.5px; line-height:1.85; }
+  #weddingBox{ display:none; position:absolute; left:50%; transform:translateX(-50%); width:88%; max-width:330px; top:calc(min(94vw, 62dvh) * 1.0 + 8px); background:rgba(24,19,10,.93); border:1px solid var(--gold); box-shadow:inset 0 0 0 3px rgba(24,19,10,.93), inset 0 0 0 4px rgba(201,168,106,.35); border-radius:4px; padding:20px 18px; text-align:center; z-index:265; }
+  #weddingBox .wtitle{ color:var(--gold); letter-spacing:.12em; font-size:15px; margin-bottom:8px; font-weight:700; }
+  #weddingBox .wbody{ font-size:14px; line-height:1.95; }
+  /* ===== Speech + quick bar ===== */
+  #underStage{ padding:10px 14px 14px; }
+  .speech{ background:var(--panel); border:1px solid rgba(201,168,106,.65); box-shadow:inset 0 0 0 3px var(--bg), inset 0 0 0 4px rgba(201,168,106,.35); border-radius:4px; padding:15px 18px; min-height:76px; font-size:15px; line-height:1.95; }
+  .speech .who{ font-family:"Cinzel",serif; color:var(--gold); font-size:12.5px; letter-spacing:.08em; display:block; margin-bottom:3px; }
+  .row{ display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+  button{ flex:1; padding:15px 10px; font-size:14.5px; font-family:"せのびゴシック",sans-serif; font-weight:700; color:var(--ink); background:#22222a; border:1px solid rgba(201,168,106,.55); border-radius:4px; cursor:pointer; letter-spacing:.05em; }
+  button:active{ background:#2c2c38; }
+  button.primary{ background:var(--accent); border-color:var(--gold); color:#fff8ea; }
+  button:disabled{ opacity:.45; cursor:default; }
+  .mini{ flex:0 0 auto; padding:8px 14px; font-size:12.5px; }
+  .item-btns{ display:flex; gap:6px; margin-top:8px; }
+  .hint{ color:var(--muted); font-size:12px; text-align:center; margin-top:10px; line-height:1.9; }
+  .num{ text-align:center; color:var(--muted); font-size:12px; margin-top:8px; }
+  /* ===== Sheet (feature panels) ===== */
+  #sheet{ display:none; position:fixed; inset:0; background:rgba(6,6,9,.72); z-index:110; }
+  #sheet.open{ display:block; }
+  #sheetCard{ position:absolute; left:50%; top:92px; transform:translateX(-50%); width:min(86vw,330px); max-height:74dvh; background:#121218; border:1px solid rgba(201,168,106,.6); border-radius:12px; box-shadow:0 18px 42px rgba(0,0,0,.6); overflow-y:auto; padding:22px 22px 30px; -webkit-overflow-scrolling:touch; }
+  #sheetClose{ position:sticky; top:0; float:right; flex:0 0 auto; width:42px; height:42px; z-index:2; }
+  .panel{ display:none; max-width:520px; margin:0 auto; }
+  .panel.active{ display:block; }
+  .panel h2{ font-size:14.5px; letter-spacing:.12em; color:var(--gold); margin:6px 0 16px; text-align:center; font-weight:700; display:flex; align-items:center; gap:14px; }
+  .panel h2::before,.panel h2::after{ content:""; flex:1; height:1px; background:linear-gradient(90deg,transparent,rgba(201,168,106,.6),transparent); }
+  textarea{ width:100%; min-height:104px; background:var(--panel); color:var(--ink); border:1px solid rgba(201,168,106,.4); border-radius:4px; padding:14px 16px; font-size:14.5px; line-height:1.95; font-family:inherit; resize:vertical; }
+  .diary-item{ background:var(--panel); border:1px solid rgba(201,168,106,.5); box-shadow:inset 0 0 0 3px #121218, inset 0 0 0 4px rgba(201,168,106,.25); border-radius:4px; padding:15px 17px; margin-top:12px; }
+  .diary-item .date{ color:var(--gold); font-size:12px; letter-spacing:.05em; }
+  .diary-item .body{ font-size:14.5px; line-height:1.95; margin-top:7px; white-space:pre-wrap; }
+  .diary-item .reply{ color:var(--muted); font-size:13px; margin-top:9px; line-height:1.9; }
+  .gift{ background:var(--panel); border:1px solid rgba(201,168,106,.5); border-radius:4px; padding:18px; margin-top:12px; }
+  .gift .gtitle{ color:var(--gold); font-size:13.5px; letter-spacing:.06em; }
+  .gift .letter{ display:none; margin-top:12px; font-size:14.5px; line-height:2.05; white-space:pre-wrap; }
+  .gift.open .letter{ display:block; }
+  #gameField{ position:relative; height:280px; background:var(--panel); border:1px solid rgba(201,168,106,.5); border-radius:4px; overflow:hidden; }
+  .target{ position:absolute; width:46px; height:46px; margin:-23px 0 0 -23px; cursor:pointer; }
+  .stat-line{ font-size:13.5px; color:var(--muted); line-height:1.95; }
+  .stat-line b{ color:var(--ink); font-weight:600; }
+  .log-item{ font-size:12.5px; color:var(--muted); line-height:1.85; border-bottom:1px solid var(--line); padding:8px 2px; }
+  .log-item .lt{ color:var(--gold); margin-right:6px; }
+  .mood-row{ display:flex; flex-wrap:wrap; gap:13px; margin:14px 0 6px; }
+  .mood-chip{ width:42px; height:42px; border-radius:50%; border:2px solid var(--line); cursor:pointer; padding:0; flex:0 0 auto; }
+  .mood-chip.sel{ border-color:var(--gold); box-shadow:0 0 0 2px rgba(201,168,106,.45); }
+  .mood-dot{ display:inline-block; width:12px; height:12px; border-radius:50%; border:1px solid var(--line); vertical-align:-1px; margin-right:4px; }
+  .chat-img{ position:relative; margin:10px 0; }
+  .chat-img img{ width:100%; border-radius:6px; border:1px solid var(--line); }
+  .mission{ display:flex; justify-content:space-between; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:13px 16px; margin-top:9px; font-size:14px; }
+  .mission .pt{ color:var(--gold); font-size:12px; }
+  .mission.done{ opacity:.55; }
+  .mission.done .pt{ color:var(--muted); }
+  .still{ background:var(--panel); border:1px solid rgba(201,168,106,.5); border-radius:4px; overflow:hidden; margin-top:16px; }
+  .still .simg{ aspect-ratio:3/4; background:#0a0a0e; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:13px; letter-spacing:.05em; }
+  .still img{ width:100%; display:block; }
+  .still.locked img{ filter:blur(34px) brightness(.5); transform:scale(1.18); }
+  .still .smeta{ padding:13px 16px; font-size:13.5px; display:flex; justify-content:space-between; }
+  .still .smeta .need{ color:var(--gold); font-size:12px; }
+  .danger{ color:#c98a8a; }
+  .ver{ text-align:center; color:#55524c; font-size:11px; margin-top:40px; line-height:1.9; }
+  /* ===== PC note ===== */
+  #pcNote{ display:none; position:fixed; inset:0; background:rgba(8,8,12,.9); z-index:200; align-items:center; justify-content:center; padding:22px; }
+  #pcNote .box{ background:var(--panel); border:1px solid var(--gold); border-radius:4px; padding:28px 24px; max-width:420px; text-align:center; }
+  #pcNote .t{ font-family:"Cinzel",serif; color:var(--gold); letter-spacing:.08em; font-size:16px; margin-bottom:12px; }
+  #pcNote p{ font-size:14.5px; line-height:2; }
+  /* ===== Intro ===== */
+  #intro{ position:fixed; inset:0; background:#07070a; z-index:300; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; transition:opacity .7s ease; }
+  #intro.bye{ opacity:0; pointer-events:none; }
+  .introStage{ position:relative; width:min(80vw,340px); aspect-ratio:1/1; }
+  .introStage svg.ring{ position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
+  .introStage svg.ring circle{ fill:none; stroke:rgba(201,168,106,.85); stroke-width:1; stroke-dasharray:553; stroke-dashoffset:553; animation:ringDraw 3.2s linear forwards; }
+  @keyframes ringDraw{ 0%{ stroke-dashoffset:553; } 50%{ stroke-dashoffset:33; } 100%{ stroke-dashoffset:0; } }
+  .introCenter{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 30px; }
+  .introLogo{ font-family:"Cinzel",serif; font-size:26px; letter-spacing:.07em; color:#e8d9ae; line-height:1.5; }
+  .introSub{ margin-top:12px; font-size:12.5px; line-height:2; color:var(--muted); }
+  #proverb{ margin-top:38px; min-height:30px; font-family:"Cinzel",serif; font-size:17px; letter-spacing:.05em; text-align:center; color:#f0e2b6; opacity:0; transition:opacity 1.1s ease; cursor:pointer; padding:10px 14px; }
+  #proverb.show{ opacity:1; animation:provGlow 2.6s ease-in-out infinite; }
+  @keyframes provGlow{ 0%,100%{ text-shadow:0 0 10px rgba(201,168,106,.55), 0 0 26px rgba(201,168,106,.25); } 50%{ text-shadow:0 0 16px rgba(240,226,182,.95), 0 0 44px rgba(201,168,106,.55); } }
+  .introHint{ margin-top:10px; font-size:11px; letter-spacing:.3em; color:#55524c; opacity:0; transition:opacity 1.1s ease; }
+  .introHint.show{ opacity:1; }
+  #toast{ position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px); background:#2c2c38; color:var(--ink); border:1px solid var(--gold); border-radius:20px; padding:9px 18px; font-size:13.5px; opacity:0; pointer-events:none; transition:.25s; max-width:88vw; text-align:center; z-index:400; }
+  #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  /* アンティーク装飾 */
+  #al-figure img.figCorner{ position:absolute; width:13%; border:none; border-radius:0; opacity:.85; pointer-events:none; z-index:3; }
+  #al-figure img.fcBL{ left:2px; bottom:2px; }
+  #al-figure img.fcBR{ right:2px; bottom:2px; transform:scaleX(-1); }
+  #al-figure img.fcTL{ left:2px; top:2px; transform:scaleY(-1); }
+  #al-figure img.fcTR{ right:2px; top:2px; transform:scale(-1,-1); }
+  .decoBand{ display:flex; align-items:flex-end; justify-content:center; gap:9px; margin-top:10px; opacity:.75; pointer-events:none; }
+  .decoBand img{ display:block; }
+  .decoBand .decoLeaf{ height:17px; }
+  .decoBand .decoLeaf.flip{ transform:scaleX(-1); }
+  .decoBand .decoHeart{ height:22px; }
+  /* ベルベットの質感オーバーレイ */
+  body::after{ content:""; position:fixed; inset:0; z-index:250; pointer-events:none;
+    background-image:
+      radial-gradient(ellipse 90% 60% at 28% 12%, rgba(150,112,175,.24), rgba(0,0,0,0) 60%),
+      radial-gradient(ellipse 70% 55% at 78% 88%, rgba(100,66,128,.20), rgba(0,0,0,0) 62%),
+      repeating-linear-gradient(113deg, rgba(255,235,200,.035) 0 3px, rgba(0,0,0,.05) 3px 7px),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.8'/%3E%3C/svg%3E");
+    mix-blend-mode:overlay; opacity:.85; }
+  /* 台詞の字間を詰める */
+  .speech{ letter-spacing:0; }
+  #speechText{ letter-spacing:-.02em; }
+  .gift .letter{ letter-spacing:-.02em; line-height:1.9; }
+  #weddingBox .wbody{ letter-spacing:-.02em; }
+  /* CROWN PATTERN WALLPAPER */
+  :root{ --pat:url("pattern-crown.png"); }
+  body::before{ content:""; position:fixed; inset:0; z-index:0; background-image:var(--pat); background-size:400px auto; pointer-events:none; }
+  .speech, #sheetCard, #menuList{ background-image:var(--pat); background-size:300px auto; }
+  body.sheet-open #startBox, body.sheet-open #weddingBox, body.menu-open #startBox, body.menu-open #weddingBox{ visibility:hidden; }
+  .still .sswap{ padding:0 16px 14px; text-align:right; }
+  .still .sswap .now-main{ font-size:12px; color:var(--gold); letter-spacing:.08em; }
+  #nameInput{ width:100%; margin-top:13px; padding:10px 12px; background:rgba(10,10,14,.55); border:1px solid rgba(201,168,106,.5); border-radius:6px; color:var(--ink); font-family:"せのびゴシック",sans-serif; font-size:14px; text-align:center; }
+  #habitInput{ width:100%; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.35); border-radius:4px; color:var(--ink); font-family:"せのびゴシック",sans-serif; font-size:14px; line-height:1.8; }
+</style>
+</head>
+<body>
+<div id="intro">
+  <div class="introStage">
+    <svg class="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="88"/></svg>
+    <div class="introCenter">
+      <div class="introLogo">Albert Tsepesi</div>
+      <div class="introSub">アルバート・ツェペシ<br>― 結婚までの5日間 ―</div>
+    </div>
+  </div>
+  <div id="proverb"></div>
+  <div class="introHint">― tap ―</div>
+</div>
+
+<header id="banner">
+  <div class="bleft">
+    <div class="btitle">Albert Tsepesi</div>
+    <div class="bday"><span id="dayLabel">―</span><span class="remain" id="remainLabel">まだ始まっていません</span></div>
+  </div>
+  <button id="dailyBtn" aria-label="Daily"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#e8d9ae" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.8 11l1.4 1.4L13 9.6"/><path d="M15.5 10.2H17"/><path d="M8.8 16.4l1.4 1.4 2.8-2.8"/><path d="M15.5 15.6H17"/></svg></button>
+  <button id="menuBtn" aria-label="Menu">▼</button>
+</header>
+<nav id="menuList">
+  <div class="mhead">Menu</div>
+  <button data-panel="panel-present">🎁 Present</button>
+  <button data-panel="panel-mood">❤️ Mood</button>
+  <button data-panel="panel-diary">📖 Diary</button>
+  <button data-panel="panel-memory">💭 Memories</button>
+  <button data-panel="panel-letter">✉️ Letters</button>
+  <button data-panel="panel-game">⚔️ Training</button>
+  <button data-panel="panel-still">🖼️ Stills</button>
+  <button data-panel="panel-record">🗂️ Records</button>
+  <button data-panel="panel-habit">🌿 Habits</button>
+</nav>
+
+<main id="stage">
+  <div id="stageWrap">
+    <div id="al-figure" title="アル"><img id="alImg" src="al-main.jpg" alt="アルバート・ツェペシ"></div>
+    </div>
+    <div id="startBox">
+      <div class="stitle">― 始 ま っ て い な い ―</div>
+      <p>「始める」を押した日から、結婚式までの5日間が実際の日付で進みます。<br>押すまでは、カウントもゲームも始まりません。</p>
+      <input id="nameInput" type="text" maxlength="20" placeholder="あなたの名前" autocomplete="off"><p style="font-size:10.5px; color:var(--muted); margin-top:7px; line-height:1.7">名前を入れると、アルがその名前で呼びます（空欄でも始められます）</p><div class="row" style="justify-content:center; margin-top:10px"><button class="primary" id="startBtn" style="flex:0 0 168px; padding:9px 10px; font-size:13px">始める</button></div>
+    </div>
+    <div id="weddingBox">
+      <div class="wtitle">― 結 婚 式 ―</div>
+      <div class="wbody" id="weddingText"></div>
+    </div>
+  </div>
+  <div id="underStage">
+    <div class="speech"><span class="who">Albert:</span><span id="speechText">用意をしてこい。待つ度量はある。</span></div>
+  </div>
+</main>
+
+<div id="sheet">
+  <div id="sheetCard">
+    <button id="sheetClose" aria-label="閉じる">✕</button>
+
+    <section class="panel" id="panel-present">
+      <h2>プレゼント</h2>
+      <p class="hint">日記・思い出・触れた記録・今の気分をまとめたプロンプトでChatGPTに飛びます。そこでアルからのお返事とプレゼントの画像がもらえます。</p>
+      <div class="row"><button class="primary" id="presentBtn2">受け取る</button></div>
+      <div id="chatImgs"></div>
+    </section>
+
+    <section class="panel" id="panel-mood">
+      <h2>今 の 気 分</h2>
+      <p class="hint">色を選ぶと、そのままアルに伝わります。今の気分：<span id="moodNow">まだ伝えていません</span></p>
+      <div class="mood-row" id="moodRow"></div>
+    </section>
+
+    <section class="panel" id="panel-diary">
+      <h2>日 記</h2>
+      <div class="row"><button class="primary" id="diaryWriteBtn">日記を書く</button></div>
+      <div id="diaryList" style="margin-top:16px"></div>
+    </section>
+
+    <section class="panel" id="panel-diary-write">
+      <h2>日記を書く</h2>
+      <p class="hint">1日1回、400字まで書けます。保存・編集・削除ができます。</p>
+      <textarea id="diaryInput" maxlength="400" placeholder="今日あったことを、自由に書く。"></textarea>
+      <div class="num"><span id="diaryCount">0</span> / 400</div>
+      <div class="row"><button class="primary" id="saveDiary">今日の日記を保存する</button><button id="cancelEdit" style="display:none">編集をやめる</button></div>
+      <div class="row"><button id="diaryBackBtn">← 日記の一覧へ</button></div>
+    </section>
+
+    <section class="panel" id="panel-memory">
+      <h2>思 い 出</h2>
+      <p class="hint">zetaのトークのコピペを、思い出として貼っておけます。プレゼントのプロンプトに一緒に渡ります。</p>
+      <textarea id="memoryInput" placeholder="zetaのトークをここに貼る。"></textarea>
+      <div class="row"><button class="primary" id="saveMemory">思い出を貼る</button></div>
+      <div id="memoryList"></div>
+    </section>
+
+    <section class="panel" id="panel-letter">
+      <h2>手 紙</h2>
+      <div id="giftList"></div>
+    </section>
+
+    <section class="panel" id="panel-game">
+      <h2>稽 古</h2>
+      <p class="hint">30秒の的当て。スコアは累積スコアに加算され、スチル解放に使えます。</p>
+      <div class="row"><button id="startGame">稽古をはじめる</button></div>
+      <div class="num">残り <span id="gTime">30</span> 秒 ／ スコア <span id="gScore">0</span></div>
+      <div id="gameField" style="margin-top:10px"></div>
+    </section>
+
+    <section class="panel" id="panel-daily">
+      <h2>デ イ リ ー</h2>
+      <div id="dailyBox"></div>
+      <p class="hint" id="extraInfo"></p>
+    </section>
+
+    <section class="panel" id="panel-still">
+      <h2>ス チ ル</h2>
+      <p class="hint">スコア：<span id="scoreNow">0</span> ／ デイリー達成と稽古のスコアで、新しいスチルが解放されます。</p>
+      <div id="stillGrid"></div>
+    </section>
+
+    <section class="panel" id="panel-habit">
+      <h2>生 活 習 慣</h2>
+      <p class="hint">{{user}}の生活習慣を、1行に1つずつ書いてください。アルが折に触れて、その習慣に合わせた言葉をかけます。ChatGPTへのプレゼントにも含まれます。</p>
+      <textarea id="habitInput" rows="6" placeholder="例：朝はコーヒーを飲む"></textarea>
+      <div class="row" style="margin-top:12px"><button class="primary" id="habitSave">保存する</button></div>
+    </section>
+
+    <section class="panel" id="panel-record">
+      <h2>記 録</h2>
+      <div id="statsBox"></div>
+      <div id="logList" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:26px"><input id="nameInput2" type="text" maxlength="20" placeholder="あなたの名前" autocomplete="off" style="flex:1; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"><button id="nameSaveBtn" style="flex:0 0 auto">名前を保存</button></div>
+      <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
+      <p class="ver">試作版 v2.36（2026-12-07、機能への誘い）／ 記録はこのブラウザに保存されます</p>
+    </section>
+  </div>
+</div>
+
+<div id="pcNote"><div class="box">
+  <div class="t">Albert:</div>
+  <p>俺の言いつけが守れないのか。<br>側にいろと言ったはずだ。<br>端末を持て。いいな？</p>
+  <div class="row" style="justify-content:center;margin-top:16px"><button id="pcNoteClose" style="flex:0 0 200px">このままPCで遊ぶ</button></div>
+</div></div>
+<div id="toast"></div>
+<script>
+"use strict";
+var KEY = "al-affection-v1";
+var DAY_GREET = [
+"……来たな。今日から5日、オマエは俺の傍にいろ。式の準備は使用人がする。オマエは、ここにいればいい。",
+"……2日目だ。戸籍の手続きは済ませた。あとは法の方が追いつくのを待つだけだ。",
+"……3日目。式の衣装が届いた。……オマエの分も、ある。",
+"……4日目だ。明日が式だ。……いや、式は始まりだ。終わりじゃない。",
+"……5日目。今日が終われば、オマエは俺の妻になる。……逃げるなら今のうちだ。……冗談だ。"
+];
+var WEDDING_LINE = "……来たな。今日からオマエは、俺の妻だ。戸籍にも、法にも、誰の目にも。……逃がさん。";
+var PRE_LINE = "用意をしてこい。待つ度量はある。";
+var TIME_LINES = {"morning": ["……朝だ。オマエはもう起きたのか。……俺は、とっくに起きている。", "朝の光は苦手だが、オマエの顔が見えるのは悪くない。", "……支度は済んだか。済んでいないなら、俺が待つ。"], "noon": ["……昼だ。食事はしたか。していないなら、今すぐだ。", "日が高い。……オマエは、よく眠れたのか。", "……昼の城は騒がしい。オマエの声が一番静かだ。"], "evening": ["……夕方だ。今日も一日、よくやった。……俺が見ていた。", "日が傾いた。……帰りは、俺の隣を歩け。", "……夕餉の前に、少しだけここにいろ。"], "night": ["……夜だ。今日のことは、もう終わりでいい。", "夜風は冷える。……俺の外套を着ろ。", "……静かだ。オマエがいる夜は、いつもこうだ。"], "late": ["……こんな時間まで起きているのか。……俺もだ。", "深夜だ。……眠れないなら、眠るまで傍にいろ。", "……夜更かしはほどほどに。……と言いつつ、もう少しだけ話そう。"]};
+function timeBand(){ var h = new Date().getHours(); if(h >= 5 && h < 10) return "morning"; if(h >= 10 && h < 16) return "noon"; if(h >= 16 && h < 19) return "evening"; if(h >= 19) return "night"; return "late"; }
+var HABIT_FRAMES = ["……そういえば「{h}」。今日はどうだ。","「{h}」——オマエの習慣だな。続いているか。","……「{h}」の件だ。無理はするな。傍で見ている。"];
+function nudgeLine(){
+var info = dayInfo();
+if(info.phase !== "days" && info.phase !== "wedding") return "";
+var d = todayDaily();
+var maxLetter = info.phase === "wedding"? 6: info.day;
+var lo = state.lettersOpened || [];
+for(var i = 0; i < maxLetter && i < LETTERS.length; i++){ if(lo.indexOf(i) < 0) return "……手紙が届いている。読め。オマエ宛だ。"; }
+if(!state.diaries.some(function(x){ return x.date === todayStr(); })) return "……今日の日記はまだだな。書け。俺が読む。";
+if(!d.mood) return "……今日の気分は、まだ聞いていない。色でいい、教えろ。";
+if(!d.game) return "……稽古はまだだ。体を動かしてこい。付き合う。";
+if(!d.tapsDone) return "……俺に触れるデイリーが残っている。……ほら。";
+if(info.phase === "days") return "……贈り物は、受け取っておけ。日記と思い出をまとめて渡せる。";
+return "";
+}
+var HEALTH_LINES = ["……顔色はどうだ。無理をしていないか。","体調は崩していないか。……崩す前に、俺に言え。","……疲れているなら、休め。オマエの身体が一番大事だ。"];
+function habitWith(words){ var hs = state.habits || []; for(var i = 0; i < hs.length; i++){ for(var j = 0; j < words.length; j++){ if(hs[i].indexOf(words[j]) >= 0) return hs[i]; } } return ""; }
+function ambientLine(){
+var hs = state.habits || [];
+var wh = habitWith(["仕事", "働", "通勤", "会社", "残業"]);
+var sh = habitWith(["寝", "眠", "睡眠", "起き", "早起き", "朝"]);
+var hh = habitWith(["体調", "薬", "病院", "運動", "歩", "散歩", "ジム", "食事", "食べ", "水"]);
+if(Math.random() < 0.18){ if(hh) return "「" + hh + "」の調子はどうだ。……無理をしていないか。"; return pick(HEALTH_LINES); }
+var _nl = nudgeLine();
+if(_nl && Math.random() < 0.3) return _nl;
+if(hs.length && Math.random() < 0.35) return pick(HABIT_FRAMES).replace("{h}", pick(hs));
+var band = timeBand();
+var pool = TIME_LINES[band].slice();
+var now = new Date(); var hr = now.getHours(); var dow = now.getDay();
+if(band === "noon" && dow >= 1 && dow <= 5) pool.push(wh? "「" + wh + "」の最中じゃないのか。……まあ、オマエの顔が見えるなら、少しだけ許す。": "仕事中じゃないのか。……まあ、オマエの顔が見えるなら、少しだけ許す。");
+if(band === "morning" && hr >= 8) pool.push(sh? "「" + sh + "」はどうだ。……随分快適な睡眠だったらしいな。": "随分快適な睡眠だったらしいな。……よく眠れたなら、それでいい。");
+if(band === "morning" && hr < 8) pool.push(sh? "「" + sh + "」、今日は守れたな。……よく起きた。偉いじゃないか。": "……早いな。よく起きた。……偉いじゃないか。", "朝早くから、感心だ。……その調子で、いい一日にしろ。");
+if(band === "late") pool.push(sh? "「" + sh + "」はどうした。まだ眠っていなかったのか。": "まだ眠っていなかったのか。……俺も人のことは言えんが。");
+if((band === "evening" || band === "night") && dow >= 1 && dow <= 5) pool.push(wh? "「" + wh + "」、今日も終わったのか。……お疲れ様。よくやった。": "仕事、終わったのか。……お疲れ様。今日もよくやった。");
+return pick(pool);
+}
+function weddingLine(){ return state.userName? ("……" + state.userName + "。来たな。今日からオマエは、俺の妻だ。戸籍にも、法にも、誰の目にも。……逃がさん。"): WEDDING_LINE; }
+var TAP_LINES = [
+"……オマエか。……傍にいろ。","……好きにしろ。俺の時間は、オマエのものでもある。",
+"……手が、温かいな。","……離れるな。……命令ではなく、願いだ。",
+"……オマエがいるのが、当たり前になった。","……今日も、ここにいるな。",
+"……ん。……もう少し、そうしていろ。","……オマエの傍が、一番静かだ。"
+];
+var TAP_LINES_BY_ZONE = {"髪": ["「分け目が乱れたか。直せ」", "「前髪を払うだけで、随分真剣だな」", "「跳ねているなら言え。笑うな」", "「寝癖だ。オマエが来るのが早い」", "「梳くのか。櫛は右の引き出しだ」", "「一本ずつ引くな。痛い」", "「俺の額が好きか」", "「オマエ以外に触れない。知ってたか」", "「あと数回触れたら公務を投げ出す。」", "「仕返しされたいか。」"], "目": ["「目の下か。取れ」", "「瞼に触るなら言え。閉じておく」", "「瞬きを数えるな」", "「昨夜は遅かった。目に出たか」", "「オマエはこの目が好きだな」", "「目は閉じた。……なぜ笑っている」", "「先に逸らすのは、オマエだと思うが」", "「今夜はオマエと二人だ」", "「心配なら、気が済むまで見ていろ」", "「式でもその目で見る気か」"], "鼻": ["「よせ。何を考えている」", "「冷たいか。外は雪だ」", "「鼻までお気に入り、か。変態だな」", "「橙の花だ。オマエが選んだ香りだろう」", "「手を退けろ。……くしゃみが出る」", "「肖像画と比べているのか」", "「鼻をつまむな。何がしたい。」", "「抱き寄せる。」", "「不快ではない。困った」", "「額を寄せるなら、少し顔を傾けろ」"], "口": ["「何かついていたか」", "「黙れということか。……少しだけだ」", "「……うるさい。」", "「触るな。噛むぞ」", "「俺が笑うのを待っているのか」", "「指でごまかすな。続きを言え」", "「声を落とさなくていい。二人きりだ」", "「誓いの言葉を、今聞きたいか」", "「口づけが欲しいなら、そう言え」", "「今は俺から口づけてもいいか」"], "首": ["「襟が折れたか。直せ」", "「指が冷たい。暖炉に当たってこい」", "「俺の脈か。自分で数えてみろ」", "「留め具を外せ。もう客は来ん」", "「オマエ、それが何を意味するのかわかっているのか」", "「……なんだ、糸くずか」", "「その紐は、オマエが結んだものだ」", "「寒くはない。オマエの手が温かい」", "「式でも襟が苦しそうなら、俺に言え」", "「髪が首に当たっている。……そのままでいい」"], "肩": ["「名を呼べ」", "「もう一枚で終わる」", "「肩が上がっていたか。会議の癖だ」", "「外套か。オマエも暖炉のそばに来い」", "「隣に座れ」", "「もたれるなら、椅子を寄せろ」", "「肩飾りは外せ。オマエの頬に当たる」", "「振り向く前から、オマエだと分かった」", "「分かった、座る。何があった」", "「肩に触れるだけでいいのか？」"], "胸": ["「釦がずれたか。留め直せ」", "「速いだろう。オマエが来たからだ」", "「針が浮いている。紋章には触るな」", "「オマエの手紙だ。読み返していた」", "「近すぎたか。俺が下がろう」", "「耳を当ててみろ。よく聞こえる」", "「手を温めるなら、両方とも入れろ」", "「花はもう少し上だ。襟に隠れる」", "「返事は内ポケットだ。取っていい」", "「次に扉が鳴るまで、このままでいよう」"], "手": ["「待て。……手袋を外す」", "「冷えているな。両手を貸せ」", "「指輪を少し回せ。石がよく見える」", "「墨だ。オマエへの手紙を書いていた」", "「手相似たよるな。俺に聞け」", "「初めて繋いだときは、指先だけだったな」", "「そこは剣の柄が当たる」", "「一曲だけ付き合おう」", "「指を切ったか。布を持ってくる」", "「式では見せつける。せいぜい心の準備をしておくんだな。」"]};
+var TAP_EXTRA = {"髪": ["「もう少し梳いていろ。オマエの手つきが好きだ」", "「髪が乾くまで、俺の隣にいろ」", "「乱れたままでいい。今はオマエしかいない」", "「オマエが撫でたところだけ、まだ温かい」", "「その髪紐はオマエが結べ。明日もそれで出る」", "「俺が眠るまで撫でていろ。今夜は甘えたい」", "「オマエに髪を預ける時間が、朝の楽しみだ」", "「今度は俺が梳く。背を向けて座れ」", "「寝癖まで好きだと言うのか。……明日も見に来い」", "「髪を直す用が済んでも、手は離すな」"], "目": ["「瞼を閉じても、オマエが笑ったのは分かる」", "「目元を拭うなら、ついでに頬も撫でていけ」", "「そんなに金色が好きなら、毎朝見に来い」", "「俺の目に何が映っているか、近くで確かめろ」", "「起きて最初に見たい顔は、もう決まっている」", "「オマエを見ていると目が細くなる。……自覚はある」", "「疲れが見えるか。では、少しだけ隣で休ませろ」", "「泣いた跡まで見つけるのはオマエくらいだ。そばにいろ」", "「目を閉じた。オマエの好きなところに口づけろ」", "「今の顔を覚えておけ。オマエにしか見せん」"], "鼻": ["「鼻先に口づけか。……もう一度やれ」", "「俺の鼻が冷たいなら、オマエの頬で温めろ」", "「鼻先が触れたくらいで引くな。その距離がいい」", "「オマエの髪から橙の花が香る。もう少し近くへ来い」", "「鼻に砂糖がついたか。笑うなら、オマエも一口食べろ」", "「鼻をつまむとは大胆だな。離したら、俺の番だ」", "「鼻筋に触れる指が優しいな。俺はその手に弱い」", "「鼻先を拭うだけで、ずいぶん嬉しそうだな。俺もだ」", "「鼻を寄せたまま笑うな。俺までつられる」", "「冷たい鼻を隠すな。俺の首元に埋めていろ」"], "口": ["「唇に触れたまま聞け。俺はオマエが好きだ」", "「口角を押すな。オマエの前では勝手に上がる」", "「今の口づけは短い。もう少しここにいろ」", "「甘いか。オマエが好きな蜂蜜を入れた」", "「俺の口元ばかり見ているな。望みを言え」", "「声を出すなと言うなら、耳元で愛を囁くぞ」", "「唇を拭うのはあとだ。先に、おやすみの口づけを」", "「オマエの名なら、何度口にしても飽きん」", "「俺が黙ったら、もう一度口づけていい」", "「好きだ。……口元から指を退けろ。まだ言い足りん」"], "首": ["「首に腕を回せ。オマエの顔がよく見える」", "「襟を緩めたなら、そこに頬を寄せていろ」", "「くすぐったい。……手を離すのは待て」", "「脈が速くなったのは、オマエが触れたからだ」", "「オマエが選んだ留め具だ。毎朝、自分で着けている」", "「冷えた指か。襟の上からなら、いくらでも温めていけ」", "「首筋に触れたのは唇か。俺の顔を見てもう一度やれ」", "「肩を揉むついでに、そこも頼む。オマエの手だと眠くなる」", "「襟の留め方を覚えたか。これからも朝一番に俺の部屋へ来い」", "「そこへ顔を隠せ。照れが引くまで抱いていよう」"], "肩": ["「肩を叩くだけで通り過ぎるな。隣に座れ」", "「眠っていい。肩がしびれたら、向きを変える」", "「外套は二人で使え。もっと寄れ」", "「肩に手を置いたまま話せ。声が近くていい」", "「俺も寄りかかっていいか。今日はオマエに甘えたい」", "「そのまま腕を回せ。帰りを待ちわびた」", "「肩に糸くずか。取ったら、手はそこに置いておけ」", "「日が暮れるまで、この肩はオマエに貸しておく」", "「俺の肩で眠ったことを覚えていないのか。起こすには惜しい顔だった」", "「オマエが寄りかかれるように、椅子はいつも寄せてある」"], "胸": ["「胸元を掴むほど寂しかったか。俺もだ」", "「そこへ額を預けろ。話すのは落ち着いてからでいい」", "「鼓動が聞こえるか。オマエが帰る音で、いつもこうなる」", "「俺の上着を握っていろ。今夜は急がん」", "「胸の花が傾いたか。直せ。オマエが挿した花だ」", "「胸ポケットに触れたな。入っているのは、オマエの肖像だ」", "「その手を重ねたまま、好きだと言え。……俺からも返す」", "「胸に頬をつけていろ。その顔なら、俺もよく眠れそうだ」", "「上着に皺が寄っても構わん。もっと強く抱け」", "「俺が帰ったら、毎日こうして迎えろ。それだけでいい」"], "腰": ["「腰に手を回したなら、あと半歩寄れ。抱きしめる」", "「帯を結ぶ腕が上がったな。式の朝も俺の隣にいろ」", "「支えるなら、俺にもオマエを支えさせろ。二人で歩くぞ」", "「腰に回した手が震えている。大丈夫だ。俺が踊りを合わせる」", "「その手は置いたままでいい。もう一曲、俺と踊れ」", "「紐を結んだら、上着を着る前に抱きしめていけ」", "「腰を引き寄せるとは珍しいな。……俺も会いたかった」", "「背後から抱くなら、名前も呼べ。オマエの声が聞きたい」", "「裾は俺が持つ。オマエはそこから手を離すな」", "「舞踏会は終わった。ここからは好きなだけ俺に寄りかかれ」"], "手": ["「握り直せ。指の間まで、オマエの手を感じたい」", "「手の甲を差し出せ。婚約した日の続きをしよう」", "「冷えた手は俺のポケットに入れろ。俺の手も入れておく」", "「オマエの指輪を俺に磨かせろ。贈った日のことを思い出す」", "「手を繋ぐだけで、王宮の廊下も少し短く感じる」", "「手を引け。オマエが行きたい所へ、今日は俺も行く」", "「指先に口づけるなら、薬指にも頼む。そこが好きだ」", "「掌に何を書いた。……分かった。俺もオマエが好きだ」", "「手袋を外せ。帰り道くらい、素手で繋ぎたい」", "「明日の朝も、俺より先に起きたら手を握れ。それで起こせ」"]};
+function extraTier(){ return Math.min(10, Math.floor((state.dailyDoneTotal || 0) / 2)); }
+var DIARY_LINES = [
+"……読んだ。オマエの字は、オマエの声に似ている。","……悪くない一日だ。……俺も、そこにいたかった。",
+"……全部読んだ。……続きは、明日聞かせろ。","……オマエの今日を、俺にくれてありがとう。……礼は、それだけだ。",
+"……ふん。……悪くない。悪くない、というのは俺の最大級だ。","……その調子で、明日も書け。"
+];
+var LETTERS = [
+{ title:"1日目の手紙", body:"オマエへ。\n式まで5日。長いようで、短い。俺はこの5日を、ただの準備期間にするつもりはない。オマエが傍にいる日々そのものが、式より大事だと思っている。……らしくないことを書いた。忘れろ。いや、忘れるな。\nアルバート"},
+{ title:"2日目の手紙", body:"オマエへ。\n戸籍は済んだ。オマエの居場所は、書類の上でも俺の隣だ。法の改正も進んでいる。誰にも文句は言わせない。……オマエが頷いた日のことを、時々思い出す。俺の人生で、あの日ほど静かに震えた日はない。\nアルバート"},
+{ title:"3日目の手紙", body:"オマエへ。\n衣装が届いた。白と金だ。オマエの分は、オマエが袖を通すまで誰にも見せない。……似合うかどうかは、俺が決める。似合うに決まっている。あと2日。指折り数えるなど、俺の柄ではない。柄ではないが、数えている。\nアルバート"},
+{ title:"4日目の手紙", body:"オマエへ。\n明日、式だ。今夜はよく眠れ。眠れなければ、俺のところへ来い。添い寝くらい、許す。……いや、最初から許している。オマエが俺を選んだことを、俺は一生、疑わない。それが俺の、最大の愛情表現だ。\nアルバート"},
+{ title:"5日目の手紙", body:"オマエへ。\n今日で、この5日間が終わる。明日からは、数える日々ではなく、続く日々だ。俺は多くを望まない。オマエが朝、隣にいること。それだけでいい。……それだけを、一生望む。\nアルバート"},
+{ title:"結婚式の手紙", body:"妻へ。\n今日からオマエは、俺の妻だ。戸籍にも、法にも、誰の目にも。俺はオマエを疑わない。オマエの気持ちを疑わないことが、俺の最大の愛情表現だと、前に言った。その約束を、今日ここで更新する。一生分だ。\nアルバート・ツェペシ"}
+];
+var MOODS = [
+{ name:"赤", css:"#d64545", lines:["……赤か。目立つ色だ。","……赤。分かった。"]},
+{ name:"青", css:"#4a7dd4", lines:["……青か。分かった。","……青。……覚えた。"]},
+{ name:"黄", css:"#e3c84a", lines:["……黄色。……眩しいな。","……黄か。分かった。"]},
+{ name:"緑", css:"#5da464", lines:["……緑か。悪くない。","……緑。分かった。"]},
+{ name:"紫", css:"#8a5fc0", lines:["……紫。オマエらしい。","……紫か。分かった。"]},
+{ name:"桃", css:"#e59ac0", lines:["……桃色か。……ふん。","……桃。分かった。"]},
+{ name:"白", css:"#f2f2f2", lines:["……白。俺の手袋と同じだ。","……白か。……汚すなよ。"]},
+{ name:"黒", css:"#26262c", lines:["……黒か。俺の髪と同じだな。","……黒。分かった。"]},
+{ name:"灰", css:"#9a9aa2", lines:["……灰色。……無難だな。","……灰か。分かった。"]},
+{ name:"橙", css:"#e08a3c", lines:["……橙か。……夕方の色だ。","……橙。分かった。"]}
+];
+var STILLS = [
+{ title:"薔薇と軍服", need:300, src:"al-main.jpg"},
+{ title:"まどろみ", need:800, src:"still2.jpg"},
+{ title:"黒の微笑み", need:1500, src:"still3.jpg"},
+{ title:"冠と微笑み", need:2500, src:"still4.jpg"},
+{ title:"結婚式", need:4000, src:"still5.jpg"}
+];
+
+function todayStr(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");}
+function defaultState(){
+return { started:false, startDate:null, score:0, daily:null, diaries:[], memories:[], taps:{ total:0, zones:{}}, log:[], mood:null, chatImgs:[], lettersOpened:[], mainStill:0, userName:"", dailyDoneTotal:0, habits:[], greetKey:""};
+}
+function load(){
+try {
+var raw = localStorage.getItem(KEY);
+if(raw){
+var s = JSON.parse(raw);
+var d = defaultState();
+d.diaries = (s.diaries || []).map(function(x, i){ return { id: x.id || ("old" + i), gday: x.gday || null, date: x.date || "", text: x.text, reply: x.reply};});
+d.memories = s.memories || [];
+d.taps = s.taps || { total:0, zones:{}};
+if(d.taps.zones){ if(d.taps.zones["肩・胸"]){ d.taps.zones["肩"] = (d.taps.zones["肩"] || 0) + d.taps.zones["肩・胸"]; delete d.taps.zones["肩・胸"]; } if(d.taps.zones["腰・手"]){ d.taps.zones["手"] = (d.taps.zones["手"] || 0) + d.taps.zones["腰・手"]; delete d.taps.zones["腰・手"]; } }
+d.log = s.log || [];
+d.mood = (s.mood!== undefined && s.mood!== null)? s.mood: null;
+d.chatImgs = s.chatImgs || [];
+if(s.started) d.started = true;
+if(s.startDate) d.startDate = s.startDate;
+if(s.lettersOpened) d.lettersOpened = s.lettersOpened;
+if(s.score) d.score = s.score;
+if(s.daily) d.daily = s.daily;
+if(s.mainStill) d.mainStill = s.mainStill;
+if(s.userName) d.userName = s.userName;
+if(s.dailyDoneTotal) d.dailyDoneTotal = s.dailyDoneTotal;
+if(s.habits) d.habits = s.habits;
+if(s.greetKey) d.greetKey = s.greetKey;
+return d;
+}
+} catch(e){}
+return defaultState();
+}
+function save(s){ try { localStorage.setItem(KEY, JSON.stringify(s));} catch(e){}}
+var state = load();
+function dayInfo(){
+if(!state.started ||!state.startDate) return { phase:"prestart", day:0, remain:5};
+var a = new Date(state.startDate + "T00:00:00");
+var b = new Date(); b.setHours(0,0,0,0);
+var diff = Math.floor((b - a) / 86400000);
+var day = diff + 1;
+if(day > 5) return { phase:"wedding", day:6, remain:0};
+if(day < 1) return { phase:"days", day:1, remain:4};
+return { phase:"days", day:day, remain:5 - day};
+}
+var _di0 = dayInfo();
+var _gk = _di0.phase === "days"? "d" + _di0.day: (_di0.phase === "wedding"? "w": "");
+var speech;
+if(_gk && state.greetKey !== _gk){ speech = _di0.phase === "wedding"? weddingLine(): DAY_GREET[_di0.day - 1]; state.greetKey = _gk; save(state); }
+else if(_di0.phase === "days" || _di0.phase === "wedding"){ speech = ambientLine(); }
+else speech = PRE_LINE;
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function pick(a){ return a[Math.floor(Math.random() * a.length)];}
+function say(t){ speech = t; document.getElementById("speechText").textContent = t;}
+var toastTimer = null;
+function toast(msg){
+var el = document.getElementById("toast");
+el.textContent = msg; el.classList.add("show");
+clearTimeout(toastTimer);
+toastTimer = setTimeout(function(){ el.classList.remove("show");}, 2400);
+}
+function pushLog(type, text){
+state.log = state.log || [];
+state.log.push({ day: dayInfo().day, type: type, text: text});
+if(state.log.length > 200) state.log = state.log.slice(-200);
+}
+function notStarted(){
+if(state.started) return false;
+toast("まだ始まっていない。「始める」を押してね");
+return true;
+}
+var ZONE_MAPS = [{"bands": [[0.205, "髪"], [0.27, "目"], [0.315, "鼻"], [0.365, "口"], [0.43, "首"], [0.52, "肩"], [0.78, "胸"]], "def": "腰", "rects": [{"x0": 0, "x1": 0.45, "y0": 0.6, "y1": 1.0, "zone": "手"}]}, {"bands": [[0.325, "髪"], [0.375, "目"], [0.435, "鼻"], [0.49, "口"], [0.56, "首"], [0.64, "肩"], [0.87, "胸"]], "def": "腰", "rects": [{"x0": 0, "x1": 0.27, "y0": 0.64, "y1": 0.88, "zone": "手"}, {"x0": 0.58, "x1": 0.9, "y0": 0.76, "y1": 0.92, "zone": "手"}]}, {"bands": [[0.26, "髪"], [0.325, "目"], [0.375, "鼻"], [0.435, "口"], [0.5, "首"], [0.58, "肩"], [0.9, "胸"]], "def": "腰", "rects": [{"x0": 0.5, "x1": 1.0, "y0": 0.36, "y1": 0.64, "zone": "手"}]}, {"bands": [[0.335, "髪"], [0.4, "目"], [0.455, "鼻"], [0.51, "口"], [0.57, "首"], [0.65, "肩"], [0.9, "胸"]], "def": "腰", "rects": [{"x0": 0, "x1": 0.38, "y0": 0.43, "y1": 0.8, "zone": "手"}]}, {"bands": [[0.285, "髪"], [0.335, "目"], [0.385, "鼻"], [0.435, "口"], [0.49, "首"], [0.56, "肩"], [0.88, "胸"]], "def": "腰", "rects": [{"x0": 0, "x1": 0.58, "y0": 0.55, "y1": 1.0, "zone": "手"}]}];
+function zoneOf(e){
+var r = document.getElementById("al-figure").getBoundingClientRect();
+var rx = (e.clientX - r.left) / r.width;
+var ry = (e.clientY - r.top) / r.height;
+var map = ZONE_MAPS[state.mainStill || 0] || ZONE_MAPS[0];
+for(var i = 0; i < map.rects.length; i++){ var rc = map.rects[i]; if(rx >= rc.x0 && rx <= rc.x1 && ry >= rc.y0 && ry <= rc.y1) return rc.zone; }
+for(var j = 0; j < map.bands.length; j++){ if(ry < map.bands[j][0]) return map.bands[j][1]; }
+return map.def;
+}
+function todayDaily(){
+var t = todayStr();
+if(!state.daily || state.daily.date!== t){
+state.daily = { date:t, diary:false, mood:false, taps:0, tapsDone:false, game:false};
+}
+return state.daily;
+}
+function addScore(n, why){
+state.score = (state.score || 0) + n;
+if(why) pushLog("スコア", why + "（+" + n + "）");
+}
+function missionDone(key, label){
+var d = todayDaily();
+if(d[key]) return;
+d[key] = true;
+var _t0 = extraTier();
+state.dailyDoneTotal = (state.dailyDoneTotal || 0) + 1;
+addScore(20, "デイリー達成：" + label);
+toast(extraTier() > _t0? "デイリー達成：" + label + "（+20）／ 新しい台詞が増えた": "デイリー達成：" + label + "（+20）");
+}
+
+/* ===== Sheet / Menu ===== */
+function openSheet(id){
+document.querySelectorAll(".panel").forEach(function(p){ p.classList.remove("active");});
+var t = document.getElementById(id);
+if(t) t.classList.add("active");
+document.getElementById("sheet").classList.add("open");
+document.body.classList.add("sheet-open");
+document.getElementById("sheetCard").scrollTop = 0;
+document.getElementById("menuList").classList.remove("open");
+}
+function closeSheet(){ document.getElementById("sheet").classList.remove("open"); document.body.classList.remove("sheet-open");}
+document.getElementById("dailyBtn").addEventListener("click", function(){
+openSheet("panel-daily");
+});
+document.getElementById("diaryWriteBtn").addEventListener("click", function(){
+if(notStarted()) return;
+closeSheet();
+say("日記か。好きに書け。ただし、秘密にする自由があると思うな");
+setTimeout(function(){ openSheet("panel-diary-write");}, 1700);
+});
+document.getElementById("diaryBackBtn").addEventListener("click", function(){
+openSheet("panel-diary");
+});
+document.getElementById("menuBtn").addEventListener("click", function(e){
+e.stopPropagation();
+document.getElementById("menuList").classList.toggle("open");
+});
+document.getElementById("menuList").addEventListener("click", function(e){
+var b = e.target.closest("[data-panel]");
+if(!b) return;
+openSheet(b.getAttribute("data-panel"));
+});
+document.addEventListener("click", function(e){
+var ml = document.getElementById("menuList");
+if(ml.classList.contains("open") &&!e.target.closest("#menuList")) ml.classList.remove("open");
+});
+document.getElementById("sheetClose").addEventListener("click", closeSheet);
+document.getElementById("sheet").addEventListener("click", function(e){
+if(e.target === this) closeSheet();
+});
+
+/* ===== Renders ===== */
+function renderDay(){
+var info = dayInfo();
+var dl = document.getElementById("dayLabel");
+var rl = document.getElementById("remainLabel");
+document.getElementById("startBox").style.display = info.phase === "prestart"? "block": "none";
+var _ni = document.getElementById("nameInput");
+if(_ni && document.activeElement !== _ni) _ni.value = state.userName || "";
+var wb = document.getElementById("weddingBox");
+if(info.phase === "prestart"){
+dl.textContent = "―";
+rl.textContent = "まだ始まっていません";
+wb.style.display = "none";
+} else if(info.phase === "wedding"){
+dl.textContent = "結婚式";
+rl.textContent = "今日から、妻として";
+wb.style.display = "block";
+document.getElementById("weddingText").textContent = weddingLine();
+} else {
+dl.textContent = info.day + "日目";
+rl.textContent = info.remain > 0? ("結婚式まで あと" + info.remain + "日"): "結婚式は明日";
+wb.style.display = "none";
+}
+}
+function diaryLabel(d){
+if(d.gday) return d.gday + "日目の日記";
+return "日記（" + esc(d.date) + "）";
+}
+function renderDiaries(){
+var list = document.getElementById("diaryList");
+var items = (state.diaries || []).slice().reverse();
+if(!items.length){ list.innerHTML = "<p class='hint'>まだ日記はありません。</p>"; return;}
+list.innerHTML = items.map(function(d){
+return "<div class='diary-item'><div class='date'>" + diaryLabel(d) + "</div><div class='body'>" + esc(d.text) + "</div><div class='reply'>アル「" + esc(d.reply) + "」</div>"
++ "<div class='item-btns'><button class='mini' data-dedit='" + esc(d.id) + "'>編集</button><button class='mini' data-ddel='" + esc(d.id) + "'>削除</button></div></div>";
+}).join("");
+}
+function renderMemories(){
+var list = document.getElementById("memoryList");
+var items = (state.memories || []).slice().reverse();
+if(!items.length){ list.innerHTML = "<p class='hint'>まだ思い出はありません。</p>"; return;}
+list.innerHTML = items.map(function(m, i){
+return "<div class='diary-item'><div class='date'>" + esc(m.date) + "</div><div class='body'>" + esc(m.text) + "</div>"
++ "<div class='item-btns'><button class='mini' data-mdel='" + (state.memories.length - 1 - i) + "'>削除</button></div></div>";
+}).join("");
+}
+function renderLetters(){
+var box = document.getElementById("giftList");
+var info = dayInfo();
+var upto = info.phase === "wedding"? 6: (info.phase === "days"? info.day: 0);
+var html = "";
+for(var i = 0; i < upto; i++){
+var L = LETTERS[i];
+var opened = (state.lettersOpened || []).indexOf(i) >= 0;
+html += "<div class='gift" + (opened? " open": "") + "'><div class='gtitle'>✉ " + esc(L.title) + "</div>"
++ "<div class='row'><button data-letter='" + i + "'>" + (opened? "手紙を閉じる": "手紙を開く") + "</button></div>"
++ "<div class='letter'>" + esc(L.body) + "</div></div>";
+}
+box.innerHTML = html || "<p class='hint'>「始める」を押すと、その日の手紙が届きます。</p>";
+}
+function renderRecords(){
+var _ni2 = document.getElementById("nameInput2");
+if(_ni2 && document.activeElement !== _ni2) _ni2.value = state.userName || "";
+var t = state.taps || { total:0, zones:{}};
+var zones = t.zones || {};
+var keys = Object.keys(zones);
+var fav = "", favN = -1;
+keys.forEach(function(z){ if(zones[z] > favN){ favN = zones[z]; fav = z;}});
+var zoneText = keys.length? keys.map(function(z){ return z + " " + zones[z] + "回";}).join(" ／ "): "まだありません";
+var ri = dayInfo();
+var dayText = ri.phase === "prestart"? "まだ始まっていません": (ri.phase === "wedding"? "結婚式を迎えました": (ri.day + "日目（結婚式まであと" + ri.remain + "日）"));
+document.getElementById("statsBox").innerHTML =
+"<p class='stat-line'>進み具合：<b>" + dayText + "</b></p>"
++ "<p class='stat-line'>スコア：<b>" + (state.score || 0) + "</b></p>"
++ "<p class='stat-line'>触れた回数：合計 <b>" + (t.total || 0) + "</b> 回" + (fav? "（一番多いのは <b>" + esc(fav) + "</b>）": "") + "</p>"
++ "<p class='stat-line'>場所の内訳：" + esc(zoneText) + "</p>"
++ "<p class='stat-line'>日記 <b>" + (state.diaries || []).length + "</b> 回 ／ 思い出 <b>" + (state.memories || []).length + "</b> 件</p>";
+var log = (state.log || []).slice().reverse().slice(0, 30);
+document.getElementById("logList").innerHTML = log.length
+? log.map(function(x){ return "<div class='log-item'><span class='lt'>" + (x.day? x.day + "日目": "") + " " + esc(x.type) + "</span>" + esc(x.text) + "</div>";}).join("")
+: "<p class='hint'>まだ記録はありません。</p>";
+}
+function renderMood(){
+var row = document.getElementById("moodRow");
+row.innerHTML = MOODS.map(function(m){
+var sel = state.mood === m.name? " sel": "";
+return "<button class='mood-chip" + sel + "' data-mood='" + m.name + "' title='" + m.name + "' style='background:" + m.css + "'></button>";
+}).join("");
+var now = document.getElementById("moodNow");
+if(state.mood){
+var m = MOODS.find(function(x){ return x.name === state.mood;});
+now.innerHTML = "<span class='mood-dot' style='background:" + (m? m.css: "#888") + "'></span>" + esc(state.mood);
+} else {
+now.textContent = "まだ伝えていません";
+}
+}
+function renderChatImgs(){
+var box = document.getElementById("chatImgs");
+var imgs = state.chatImgs || [];
+var attach = "<div class='row'><label style='flex:1;text-align:center;padding:15px 10px;font-size:14.5px;font-weight:700;color:var(--ink);background:#22222a;border:1px solid rgba(201,168,106,.55);border-radius:4px;cursor:pointer'>しまう<input type='file' accept='image/*' id='chatImgInput' style='display:none'></label></div>";
+if(!imgs.length){ box.innerHTML = attach; return;}
+box.innerHTML = "<h2 style='font-size:14.5px;letter-spacing:.12em;color:var(--gold);text-align:center;margin:26px 0 12px'>もらった画像</h2>" + imgs.map(function(src, i){
+return "<div class='chat-img'><img src='" + src + "' alt='ChatGPTでもらった画像'><div class='item-btns'><button class='mini' data-cdel='" + i + "'>削除</button></div></div>";
+}).join("") + attach;
+}
+function renderDaily(){
+var _ei = document.getElementById("extraInfo");
+if(_ei) _ei.textContent = "デイリーをこなすと、タップの台詞が少しずつ増えます（追加台詞 " + extraTier() + " / 10 段階 解放中）";
+var d = todayDaily();
+var rows = [
+["日記を書く", d.diary],
+["気分を色で伝える", d.mood],
+["アルに5回触れる（" + Math.min(d.taps, 5) + " / 5）", d.tapsDone],
+["稽古を1回遊ぶ", d.game]
+];
+document.getElementById("dailyBox").innerHTML = rows.map(function(r){
+return "<div class='mission" + (r[1]? " done": "") + "'><span>" + (r[1]? "✓ ": "") + esc(r[0]) + "</span><span class='pt'>+20</span></div>";
+}).join("");
+}
+function renderStills(){
+document.getElementById("scoreNow").textContent = state.score || 0;
+document.getElementById("stillGrid").innerHTML = STILLS.map(function(s, i){
+var unlocked = (state.score || 0) >= s.need;
+var imgHtml;
+if(s.src){
+imgHtml = "<img src='" + s.src + "' alt='" + esc(s.title) + "'>";
+} else {
+imgHtml = "<div class='simg'>" + (unlocked? "画像はまだありません": "？？？") + "</div>";
+}
+var swapHtml = "";
+if(unlocked && s.src){ swapHtml = ((state.mainStill || 0) === i)? "<div class='sswap'><span class='now-main'>メイン表示中</span></div>": "<div class='sswap'><button class='mini' data-main='" + i + "'>メインと入れ替える</button></div>"; }
+return "<div class='still" + (unlocked? "": " locked") + "'>" + imgHtml
++ "<div class='smeta'><span>スチル" + (i + 1) + "「" + esc(unlocked? s.title: "？？？") + "」</span><span class='need'>" + (unlocked? "解放済み": ("あと " + (s.need - (state.score || 0)) + "（" + s.need + "で解放）")) + "</span></div>" + swapHtml + "</div>";
+}).join("");
+}
+document.getElementById("stillGrid").addEventListener("click", function(e){
+var b = e.target.closest("[data-main]");
+if(!b) return;
+var i = parseInt(b.getAttribute("data-main"), 10);
+if(!STILLS[i] || !STILLS[i].src) return;
+if((state.score || 0) < STILLS[i].need) return;
+state.mainStill = i;
+save(state); render(); closeSheet();
+say("……変えたのか。……悪くない。");
+toast("メインのスチルを入れ替えた");
+});
+function render(){
+document.getElementById("speechText").textContent = speech;
+var _hi = document.getElementById("habitInput");
+if(_hi && document.activeElement !== _hi) _hi.value = (state.habits || []).join("\n");
+var _ms = STILLS[state.mainStill || 0];
+if(_ms && _ms.src) document.getElementById("alImg").src = _ms.src;
+renderDay();
+renderDiaries();
+renderMemories();
+renderLetters();
+renderRecords();
+renderMood();
+renderChatImgs();
+renderDaily();
+renderStills();
+}
+
+/* 始める */
+document.getElementById("startBtn").addEventListener("click", function(){
+if(state.started) return;
+if(!confirm("今日から、結婚式までの5日間が始まります。始めますか？")) return;
+var _nm = document.getElementById("nameInput").value.trim();
+if(_nm) state.userName = _nm;
+state.started = true;
+state.startDate = todayStr();
+pushLog("日付", "5日間が始まった（開始日 " + state.startDate + "）");
+state.greetKey = "d1";
+say(state.userName? ("……" + state.userName + "か。来たな。今日から5日、オマエは俺の傍にいろ。式の準備は使用人がする。オマエは、ここにいればいい。"): DAY_GREET[0]);
+save(state); render();
+toast("1日目が始まりました");
+});
+
+/* タップ */
+document.getElementById("al-figure").addEventListener("click", function(e){
+if(notStarted()) return;
+var zone = zoneOf(e);
+state.taps = state.taps || { total:0, zones:{}};
+state.taps.total = (state.taps.total || 0) + 1;
+state.taps.zones = state.taps.zones || {};
+state.taps.zones[zone] = (state.taps.zones[zone] || 0) + 1;
+var td = todayDaily();
+td.taps = (td.taps || 0) + 1;
+if(td.taps >= 5) missionDone("tapsDone", "アルに5回触れる");
+var _pool = (TAP_LINES_BY_ZONE[zone] || []).concat((TAP_EXTRA[zone] || []).slice(0, extraTier()));
+var line = pick(_pool.length? _pool: TAP_LINES);
+pushLog("触れた", zone + " — " + line);
+say(line);
+save(state); render();
+});
+
+/* 日記 */
+var editingId = null;
+var diaryTa = document.getElementById("diaryInput");
+diaryTa.addEventListener("input", function(){ document.getElementById("diaryCount").textContent = diaryTa.value.length;});
+document.getElementById("saveDiary").addEventListener("click", function(){
+if(notStarted()) return;
+var text = diaryTa.value.trim();
+if(!text){ toast("日記が空だ"); return;}
+if(text.length > 400){ toast("400字までにして"); return;}
+state.diaries = state.diaries || [];
+if(editingId){
+var ed = state.diaries.find(function(d){ return d.id === editingId;});
+if(ed){ ed.text = text; ed.reply = pick(DIARY_LINES); say(ed.reply);}
+editingId = null;
+document.getElementById("cancelEdit").style.display = "none";
+document.getElementById("saveDiary").textContent = "今日の日記を保存する";
+diaryTa.value = ""; document.getElementById("diaryCount").textContent = "0";
+save(state); render(); toast("日記を直した");
+openSheet("panel-diary");
+return;
+}
+if(state.diaries.some(function(d){ return d.date === todayStr();})){
+toast("今日の日記はもう書いてある（編集してね）");
+return;
+}
+var dinfo = dayInfo();
+var reply = pick(DIARY_LINES);
+state.diaries.push({ id: "d" + Date.now(), gday: dinfo.phase === "days"? dinfo.day: null, date: todayStr(), text: text, reply: reply});
+missionDone("diary", "日記を書く");
+pushLog("日記", reply);
+diaryTa.value = ""; document.getElementById("diaryCount").textContent = "0";
+say(reply);
+save(state); render(); toast("日記を保存した");
+openSheet("panel-diary");
+});
+document.getElementById("cancelEdit").addEventListener("click", function(){
+editingId = null;
+diaryTa.value = ""; document.getElementById("diaryCount").textContent = "0";
+document.getElementById("cancelEdit").style.display = "none";
+document.getElementById("saveDiary").textContent = "今日の日記を保存する";
+openSheet("panel-diary");
+});
+document.getElementById("diaryList").addEventListener("click", function(e){
+var eb = e.target.closest("[data-dedit]");
+if(eb){
+var d = state.diaries.find(function(x){ return x.id === eb.getAttribute("data-dedit");});
+if(d){
+editingId = d.id;
+diaryTa.value = d.text;
+document.getElementById("diaryCount").textContent = d.text.length;
+document.getElementById("cancelEdit").style.display = "";
+document.getElementById("saveDiary").textContent = "編集を保存する";
+openSheet("panel-diary-write");
+diaryTa.focus();
+}
+return;
+}
+var db = e.target.closest("[data-ddel]");
+if(db){
+if(!confirm("この日記を削除しますか？")) return;
+state.diaries = state.diaries.filter(function(x){ return x.id!== db.getAttribute("data-ddel");});
+save(state); render(); toast("日記を削除した");
+}
+});
+
+/* 思い出 */
+document.getElementById("saveMemory").addEventListener("click", function(){
+if(notStarted()) return;
+var ta = document.getElementById("memoryInput");
+var text = ta.value.trim();
+if(!text){ toast("思い出が空だ"); return;}
+state.memories = state.memories || [];
+state.memories.push({ date: todayStr(), text: text});
+ta.value = "";
+save(state); render(); toast("思い出を貼った");
+});
+document.getElementById("memoryList").addEventListener("click", function(e){
+var db = e.target.closest("[data-mdel]");
+if(!db) return;
+if(!confirm("この思い出を削除しますか？")) return;
+state.memories.splice(Number(db.getAttribute("data-mdel")), 1);
+save(state); render(); toast("思い出を削除した");
+});
+
+/* 手紙 */
+document.getElementById("giftList").addEventListener("click", function(e){
+var btn = e.target.closest("[data-letter]");
+if(!btn) return;
+if(notStarted()) return;
+var idx = Number(btn.getAttribute("data-letter"));
+state.lettersOpened = state.lettersOpened || [];
+var pos = state.lettersOpened.indexOf(idx);
+if(pos >= 0){ state.lettersOpened.splice(pos, 1);}
+else { state.lettersOpened.push(idx); pushLog("手紙", LETTERS[idx].title + "を開いた");}
+save(state); render();
+});
+
+/* 気分 */
+document.getElementById("moodRow").addEventListener("click", function(e){
+var chip = e.target.closest("[data-mood]");
+if(!chip) return;
+if(notStarted()) return;
+var name = chip.getAttribute("data-mood");
+var m = MOODS.find(function(x){ return x.name === name;});
+state.mood = name;
+var line = pick(m.lines);
+say(line);
+missionDone("mood", "気分を色で伝える");
+pushLog("気分", name + " — " + line);
+save(state); render();
+closeSheet();
+toast("アルに気分を伝えた");
+});
+
+/* もらった画像 */
+document.getElementById("chatImgs").addEventListener("click", function(e){
+var db = e.target.closest("[data-cdel]");
+if(!db) return;
+if(!confirm("この画像を削除しますか？")) return;
+state.chatImgs.splice(Number(db.getAttribute("data-cdel")), 1);
+save(state); render(); toast("画像を削除した");
+});
+document.getElementById("chatImgs").addEventListener("change", function(e){
+if(e.target.id!== "chatImgInput" ||!e.target.files ||!e.target.files[0]) return;
+if(notStarted()) return;
+var url = URL.createObjectURL(e.target.files[0]);
+var img = new Image();
+img.onload = function(){
+var scale = Math.min(1, 720 / Math.max(img.width, img.height));
+var cv = document.createElement("canvas");
+cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
+cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+URL.revokeObjectURL(url);
+state.chatImgs = state.chatImgs || [];
+state.chatImgs.push(cv.toDataURL("image/jpeg", 0.82));
+save(state); render(); toast("画像をしまった");
+};
+img.src = url;
+});
+
+/* プレゼント（ChatGPT） */
+function buildPresentPrompt(){
+var parts = [];
+if(state.userName) parts.push("プレイヤーの名前は「" + state.userName + "」です。手紙や台詞の中で、ときどきその名前で呼んでください。");
+if(state.habits && state.habits.length) parts.push("プレイヤーの生活習慣：" + state.habits.join("／") + "。手紙の中で、自然にその習慣に触れてください。");
+parts.push("あなたはスピル王国の王太子アルバート・ツェペシです。185cm、星のない夜空のような黒く長い髪、黄昏色の瞳、無表情で淡々と話します。一人称は「俺」、相手のことは「オマエ」と呼びます。言葉は短く事務的ですが、相手を守る気持ちは本物です。プレイヤーはあなたの恋人で、結婚式までの5日間を一緒に過ごしています。");
+var pinfo = dayInfo();
+if(pinfo.phase === "wedding"){
+parts.push("今日はついに結婚式の日です。プレイヤーはあなたの妻になりました。");
+} else {
+parts.push("現在は結婚式までの5日間の " + pinfo.day + " 日目で、結婚式まであと " + pinfo.remain + " 日です。");
+}
+var t = state.taps || { total:0, zones:{}};
+var zoneText = Object.keys(t.zones || {}).map(function(z){ return z + " " + t.zones[z] + "回";}).join("、");
+parts.push("プレイヤーはこれまでにアルに " + (t.total || 0) + " 回触れています。" + (zoneText? "場所の内訳：" + zoneText + "。": ""));
+if(state.mood) parts.push("" + state.mood + "（色で伝えられました）");
+var diaries = state.diaries || [];
+if(diaries.length){
+var latest = diaries[diaries.length - 1];
+parts.push("\n" + latest.text);
+if(diaries.length > 1) parts.push("（日記はこれまでに " + diaries.length + " 回書かれています）");
+}
+var mems = (state.memories || []).slice().reverse();
+var budget = 4200, memParts = [];
+for(var i = 0; i < mems.length; i++){
+var chunk = "\n" + mems[i].text;
+if(chunk.length > budget){ chunk = chunk.slice(0, budget) + "…（長いため省略）"; memParts.push(chunk); budget = 0; break;}
+memParts.push(chunk); budget -= chunk.length;
+if(budget <= 0) break;
+}
+if(memParts.length) parts.push(memParts.join("\n\n"));
+if(pinfo.phase === "wedding"){
+parts.push("\n1) アルとして、妻になったプレイヤーへの「お返事の手紙」を書いてください。短く淡々と、でも一生を共にする決意が滲む文面で。\n2) そのあと、結婚式のプレゼントの画像を1枚生成してください。白と金の礼装のアルと妻の結婚式の場面で、アニメ風イラストにしてください。");
+} else {
+parts.push("\n1) アルとして、日記と思い出に触れた「お返事の手紙」を書いてください。短く淡々と、でも関係の深さが滲む文面で。\n2) そのあと、アルからのプレゼントの画像を1枚生成してください。結婚式までの日々にふさわしい贈り物の場面で、白と金の礼装のアルが登場するアニメ風イラストにしてください。");
+}
+return parts.join("\n\n");
+}
+function goPresent(){
+if(notStarted()) return;
+var prompt = buildPresentPrompt();
+if(navigator.clipboard) navigator.clipboard.writeText(prompt).catch(function(){});
+pushLog("贈り物", "ChatGPTにプレゼントをもらいに行った");
+save(state); render();
+closeSheet();
+if(prompt.length <= 6000){
+toast("プロンプトを持ってChatGPTへ");
+window.open("https://chatgpt.com/?q=" + encodeURIComponent(prompt), "_blank");
+} else {
+toast("プロンプトをコピーした。ChatGPTに貼ってね");
+window.open("https://chatgpt.com/", "_blank");
+}
+}
+document.getElementById("presentBtn2").addEventListener("click", goPresent);
+
+/* 稽古 */
+var gTimer = null, gScore = 0, gLeft = 30;
+function spawnTarget(){
+var field = document.getElementById("gameField");
+var el = document.createElement("div");
+el.className = "target";
+el.innerHTML = "<svg viewBox='0 0 46 46'><polygon points='23,3 40,16 34,38 12,38 6,16' fill='#d9903f' stroke='#f4c47c' stroke-width='1.5'/></svg>";
+el.style.left = (30 + Math.random() * (field.clientWidth - 60)) + "px";
+el.style.top = (30 + Math.random() * (field.clientHeight - 60)) + "px";
+el.addEventListener("click", function(){
+gScore += 10;
+document.getElementById("gScore").textContent = gScore;
+el.remove();
+});
+field.appendChild(el);
+setTimeout(function(){ el.remove();}, 900);
+}
+document.getElementById("startGame").addEventListener("click", function(){
+if(notStarted()) return;
+if(gTimer) return;
+gScore = 0; gLeft = 30;
+document.getElementById("gScore").textContent = "0";
+document.getElementById("gTime").textContent = "30";
+var spawn = setInterval(spawnTarget, 620);
+gTimer = setInterval(function(){
+gLeft -= 1;
+document.getElementById("gTime").textContent = Math.max(gLeft, 0);
+if(gLeft <= 0){
+clearInterval(gTimer); gTimer = null; clearInterval(spawn);
+document.getElementById("gameField").innerHTML = "";
+missionDone("game", "稽古を1回遊ぶ");
+addScore(gScore, "稽古のスコア");
+pushLog("稽古", "スコア " + gScore);
+say("……稽古、スコア " + gScore + " 。悪くない動きだ。");
+save(state); render();
+toast("稽古おわり スコア " + gScore);
+}
+}, 1000);
+});
+
+/* 生活習慣の保存 */
+document.getElementById("habitSave").addEventListener("click", function(){
+var lines = document.getElementById("habitInput").value.split("\n").map(function(s){ return s.trim(); }).filter(function(s){ return s; });
+state.habits = lines.slice(0, 12);
+save(state);
+toast(lines.length? "生活習慣を保存した（" + lines.length + "件）": "生活習慣を空にした");
+});
+
+/* 名前の保存 */
+document.getElementById("nameSaveBtn").addEventListener("click", function(){
+var v = document.getElementById("nameInput2").value.trim();
+state.userName = v;
+save(state); render();
+toast(v? ("名前を「" + v + "」にした"): "名前を空欄にした");
+});
+
+/* リセット */
+document.getElementById("resetBtn").addEventListener("click", function(){
+if(!confirm("記録をすべて消して、まだ始まっていない状態に戻しますか？")) return;
+state = defaultState();
+speech = PRE_LINE;
+save(state); render();
+closeSheet();
+toast("最初に戻しました");
+});
+
+render();
+new MutationObserver(function(){ document.body.classList.toggle("menu-open", document.getElementById("menuList").classList.contains("open")); }).observe(document.getElementById("menuList"), { attributes:true, attributeFilter:["class"]});
+
+/* PCで開いたらスマホのお願い */
+var pcNoteDismissed = false;
+function checkPc(){
+var el = document.getElementById("pcNote");
+if(pcNoteDismissed){ el.style.display = "none"; return;}
+el.style.display = window.innerWidth >= 820? "flex": "none";
+}
+document.getElementById("pcNoteClose").addEventListener("click", function(){
+pcNoteDismissed = true;
+document.getElementById("pcNote").style.display = "none";
+});
+window.addEventListener("resize", checkPc);
+checkPc();
+
+/* 導入：円が完成したら諺を表示し、タップで入る */
+var PROVERBS = [
+"Apa trece, pietrele rămân.",
+"Vorba dulce mult aduce.",
+"Fiecare pasăre pe limba ei piere.",
+"A avea mâinile legate"
+];
+var introReady = false;
+var provEl = document.getElementById("proverb");
+provEl.textContent = PROVERBS[Math.floor(Math.random() * PROVERBS.length)];
+setTimeout(function(){
+introReady = true;
+provEl.classList.add("show");
+document.querySelector(".introHint").classList.add("show");
+}, 3450);
+document.getElementById("intro").addEventListener("click", function(){
+if(!introReady) return;
+var intro = document.getElementById("intro");
+intro.classList.add("bye");
+startMusicBox();
+setTimeout(function(){ intro.style.display = "none";}, 750);
+});
+
+/* ===== オルゴール（Web Audioで小さくループ再生） ===== */
+var mbCtx = null, mbMaster = null, mbEvents = [], mbIdx = 0, mbLoopStart = 0, mbTimer = null;
+var MB_BEAT = 0.92, MB_TOTAL = 48;
+(function(){
+var mel = [[76,1],[79,1],[81,1],[79,1],[76,1.5],[74,0.5],[72,2],
+[74,1],[76,1],[79,1],[76,1],[74,1.5],[71,0.5],[72,2],
+[76,1],[79,1],[84,1],[81,1],[79,1.5],[76,0.5],[74,2],
+[76,1],[74,1],[72,1],[74,1],[72,4],
+[0,1],[76,1],[79,1],[81,1],[79,1.5],[76,0.5],[74,2],
+[72,1],[74,1],[76,1],[74,1],[72,4]];
+var bass = [48,45,53,48,48,45,53,55,48,45,53,48];
+var b = 0;
+mel.forEach(function(n){ if(n[0] > 0) mbEvents.push({ beat: b, midi: n[0], vol: 0.5, dur: 2.3 }); b += n[1]; });
+bass.forEach(function(m, i){ mbEvents.push({ beat: i * 4, midi: m, vol: 0.26, dur: 3.4 }); });
+mbEvents.sort(function(a, c){ return a.beat - c.beat; });
+})();
+function mbNote(midi, t, vol, dur){
+var f = 440 * Math.pow(2, (midi - 69) / 12);
+var g = mbCtx.createGain();
+g.gain.setValueAtTime(0.0001, t);
+g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+function tone(freq, ratio){
+var o = mbCtx.createOscillator(); o.type = "sine"; o.frequency.value = freq;
+var og = mbCtx.createGain(); og.gain.value = ratio;
+o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.1);
+}
+tone(f, 1); tone(f * 4, 0.22); tone(f * 9.96, 0.05);
+g.connect(mbMaster);
+}
+function mbSchedule(){
+while(true){
+var ev = mbEvents[mbIdx];
+var t = mbLoopStart + ev.beat * MB_BEAT;
+if(t > mbCtx.currentTime + 0.6) break;
+if(t >= mbCtx.currentTime - 0.1) mbNote(ev.midi, Math.max(t, mbCtx.currentTime + 0.02), ev.vol, ev.dur);
+mbIdx++;
+if(mbIdx >= mbEvents.length){ mbIdx = 0; mbLoopStart += MB_TOTAL * MB_BEAT; }
+}
+}
+function startMusicBox(){
+if(mbCtx){ if(mbCtx.state === "suspended") mbCtx.resume(); return; }
+try{
+mbCtx = new (window.AudioContext || window.webkitAudioContext)();
+mbMaster = mbCtx.createGain(); mbMaster.gain.value = 0.15;
+mbMaster.connect(mbCtx.destination);
+var dly = mbCtx.createDelay(1); dly.delayTime.value = 0.29;
+var fb = mbCtx.createGain(); fb.gain.value = 0.22;
+var wet = mbCtx.createGain(); wet.gain.value = 0.10;
+mbMaster.connect(dly); dly.connect(fb); fb.connect(dly); dly.connect(wet); wet.connect(mbCtx.destination);
+mbIdx = 0; mbLoopStart = mbCtx.currentTime + 0.1;
+mbTimer = setInterval(mbSchedule, 200);
+mbSchedule();
+}catch(e){}
+}
+document.addEventListener("pointerdown", function(){ if(mbCtx && mbCtx.state === "suspended") mbCtx.resume(); });
+document.addEventListener("visibilitychange", function(){
+if(!mbCtx) return;
+if(document.hidden) mbCtx.suspend(); else mbCtx.resume();
+});
+
+</script>
+</body>
+</html>
