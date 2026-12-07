@@ -193,6 +193,7 @@
   #monoReader button{ margin:5px; padding:10px 20px; }
   #sheetClose, #menuBtn, #dailyBtn{ margin:0; }
   @media (prefers-reduced-motion: reduce){ button{ animation:none; } }
+  .gtab.on{ background:#2e2a20; color:var(--gold); border-color:var(--gold); }
 </style>
 </head>
 <body>
@@ -311,15 +312,19 @@
 
     <section class="panel" id="panel-game">
       <h2>稽 古</h2>
+      <div class="row" id="gameTabs"><button id="tabTarget" class="gtab on">的当て</button><button id="tabMatch" class="gtab">紋章合わせ</button></div>
+      <div id="gameTarget">
       <p class="hint">30秒の的当て。スコアは累積スコアに加算され、スチル解放に使えます。</p>
       <div class="row"><button id="startGame">稽古をはじめる</button></div>
       <div class="num">残り <span id="gTime">30</span> 秒 ／ スコア <span id="gScore">0</span></div>
       <div id="gameField" style="margin-top:10px"></div>
-      <h2 style="margin-top:32px">紋 章 合 わ せ</h2>
+      </div>
+      <div id="gameMatch" style="display:none">
       <p class="hint">12枚のカードから、同じ紋章のペアを6組そろえる神経衰弱。制限時間60秒。ペア×60点、全部そろえると残り時間ボーナスが付きます。</p>
       <div class="row"><button id="matchStart">紋章合わせをはじめる</button></div>
       <p class="hint" id="matchInfo"></p>
       <div id="matchGrid"></div>
+      </div>
     </section>
 
     <section class="panel" id="panel-daily">
@@ -359,7 +364,7 @@
       <div id="logList" style="margin-top:10px"></div>
       <div class="row" style="margin-top:26px"><input id="nameInput2" type="text" maxlength="20" placeholder="あなたの名前" autocomplete="off" style="flex:1; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"><button id="nameSaveBtn" style="flex:0 0 auto">名前を保存</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.60（2026-12-07、ボタンの余白と登場）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.61（2026-12-07、稽古にタブ）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -1086,6 +1091,15 @@ el.remove();
 field.appendChild(el);
 setTimeout(function(){ el.remove();}, 900);
 }
+/* 稽古のタブ切り替え */
+function showGameTab(which){
+document.getElementById("gameTarget").style.display = which === "target"? "": "none";
+document.getElementById("gameMatch").style.display = which === "match"? "": "none";
+document.getElementById("tabTarget").classList.toggle("on", which === "target");
+document.getElementById("tabMatch").classList.toggle("on", which === "match");
+}
+document.getElementById("tabTarget").addEventListener("click", function(){ showGameTab("target"); });
+document.getElementById("tabMatch").addEventListener("click", function(){ showGameTab("match"); });
 /* 紋章合わせ */
 var MATCH_EMBLEMS = ["♠", "🌹", "👑", "💎", "✦", "♥"];
 var mDeck = [], mOpen = [], mPairs = 0, mLock = false, mTimer = null, mLeft = 60, mActive = false;
