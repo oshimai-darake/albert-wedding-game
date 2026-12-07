@@ -194,6 +194,9 @@
   #sheetClose, #menuBtn, #dailyBtn{ margin:0; }
   @media (prefers-reduced-motion: reduce){ button{ animation:none; } }
   .gtab.on{ background:#2e2a20; color:var(--gold); border-color:var(--gold); }
+  .tapRipple{ position:absolute; width:0; height:0; pointer-events:none; z-index:6; opacity:0; animation:ripGrow .95s ease-out forwards; }
+  .tapRipple i{ position:absolute; width:5px; height:5px; margin:-2.5px 0 0 -2.5px; border-radius:50%; background:rgba(255,255,255,.92); box-shadow:0 0 4px rgba(255,255,255,.5); }
+  @keyframes ripGrow{ 0%{ transform:scale(.3); opacity:.95; } 100%{ transform:scale(2.6); opacity:0; } }
 </style>
 </head>
 <body>
@@ -363,7 +366,7 @@
       <div id="logList" style="margin-top:10px"></div>
       <div class="row" style="margin-top:26px"><input id="nameInput2" type="text" maxlength="20" placeholder="あなたの名前" autocomplete="off" style="flex:1; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"><button id="nameSaveBtn" style="flex:0 0 auto">名前を保存</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.63（2026-12-07、プレゼントは1日1回）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.64（2026-12-07、タップ波紋）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -827,9 +830,32 @@ save(state); render();
 toast("1日目が始まりました");
 });
 
+/* タップ波紋（小さな白い円の連なり） */
+function spawnTapRipple(e){
+var fig = document.getElementById("al-figure");
+var r = fig.getBoundingClientRect();
+var x = e.clientX - r.left, y = e.clientY - r.top;
+for(var k = 0; k < 3; k++){
+var rip = document.createElement("div");
+rip.className = "tapRipple";
+rip.style.left = x + "px";
+rip.style.top = y + "px";
+rip.style.animationDelay = (k * 0.13) + "s";
+for(var i = 0; i < 10; i++){
+var d = document.createElement("i");
+var a = (Math.PI * 2 * i) / 10;
+d.style.left = (Math.cos(a) * 26) + "px";
+d.style.top = (Math.sin(a) * 26) + "px";
+rip.appendChild(d);
+}
+fig.appendChild(rip);
+(function(el){ setTimeout(function(){ el.remove(); }, 1600); })(rip);
+}
+}
 /* タップ */
 document.getElementById("al-figure").addEventListener("click", function(e){
 if(notStarted()) return;
+spawnTapRipple(e);
 var zone = zoneOf(e);
 state.taps = state.taps || { total:0, zones:{}};
 state.taps.total = (state.taps.total || 0) + 1;
