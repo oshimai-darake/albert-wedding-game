@@ -140,6 +140,9 @@
       repeating-linear-gradient(113deg, rgba(255,235,200,.035) 0 3px, rgba(0,0,0,.05) 3px 7px),
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.8'/%3E%3C/svg%3E");
     mix-blend-mode:overlay; opacity:.85; }
+  #speechText .ch{ display:inline-block; opacity:0; transform:translateY(5px); animation:chIn .5s ease forwards; }
+  @keyframes chIn{ to{ opacity:1; transform:translateY(0); } }
+  @media (prefers-reduced-motion: reduce){ #speechText .ch{ animation:none; opacity:1; transform:none; } }
   /* 台詞の字間を詰める */
   .speech{ letter-spacing:0; }
   #speechText{ letter-spacing:-.02em; }
@@ -344,7 +347,7 @@
       <div id="logList" style="margin-top:10px"></div>
       <div class="row" style="margin-top:26px"><input id="nameInput2" type="text" maxlength="20" placeholder="あなたの名前" autocomplete="off" style="flex:1; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"><button id="nameSaveBtn" style="flex:0 0 auto">名前を保存</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.56（2026-12-07、手紙アイコン削除・思いの解説追加）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.57（2026-12-07、台詞を1文字ずつ表示）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -508,7 +511,19 @@ else if(_di0.phase === "days" || _di0.phase === "wedding"){ speech = ambientLine
 else speech = PRE_LINE;
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function pick(a){ return a[Math.floor(Math.random() * a.length)];}
-function say(t){ speech = t; document.getElementById("speechText").textContent = t;}
+function paintSpeech(anim){
+var el = document.getElementById("speechText");
+if(!anim){ if(el.textContent.replace(/\u00A0/g, " ") !== speech) el.textContent = speech; return; }
+el.innerHTML = "";
+Array.from(speech).forEach(function(c, i){
+var s = document.createElement("span");
+s.className = "ch";
+s.textContent = (c === " ")? "\u00A0": c;
+s.style.animationDelay = (i * 30) + "ms";
+el.appendChild(s);
+});
+}
+function say(t){ speech = t; paintSpeech(true); }
 var toastTimer = null;
 function toast(msg){
 var el = document.getElementById("toast");
@@ -755,7 +770,7 @@ say("……変えたのか。……悪くない。");
 toast("メインのスチルを入れ替えた");
 });
 function render(){
-document.getElementById("speechText").textContent = speech;
+paintSpeech(false);
 var _hi = document.getElementById("habitInput");
 if(_hi && document.activeElement !== _hi) _hi.value = (state.habits || []).join("\n");
 renderBgm();
