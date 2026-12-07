@@ -153,6 +153,10 @@
   .still .sswap .now-main{ font-size:12px; color:var(--gold); letter-spacing:.08em; }
   #nameInput{ width:100%; margin-top:13px; padding:10px 12px; background:rgba(10,10,14,.55); border:1px solid rgba(201,168,106,.5); border-radius:6px; color:var(--ink); font-family:"せのびゴシック",sans-serif; font-size:14px; text-align:center; }
   #habitInput{ width:100%; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.35); border-radius:4px; color:var(--ink); font-family:"せのびゴシック",sans-serif; font-size:14px; line-height:1.8; }
+  #matchGrid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:14px; }
+  .mcard{ aspect-ratio:3/4; font-size:26px; border:1px solid rgba(201,168,106,.45); border-radius:8px; background:#1b1b23; color:var(--gold); display:flex; align-items:center; justify-content:center; padding:0; margin:0; }
+  .mcard.open{ background:#26232e; }
+  .mcard.done{ background:rgba(201,168,106,.18); border-color:var(--gold); }
 </style>
 </head>
 <body>
@@ -259,6 +263,11 @@
       <div class="row"><button id="startGame">稽古をはじめる</button></div>
       <div class="num">残り <span id="gTime">30</span> 秒 ／ スコア <span id="gScore">0</span></div>
       <div id="gameField" style="margin-top:10px"></div>
+      <h2 style="margin-top:32px">紋 章 合 わ せ</h2>
+      <p class="hint">12枚のカードから、同じ紋章のペアを6組そろえる神経衰弱。制限時間60秒。ペア×60点、全部そろえると残り時間ボーナスが付きます。</p>
+      <div class="row"><button id="matchStart">紋章合わせをはじめる</button></div>
+      <p class="hint" id="matchInfo"></p>
+      <div id="matchGrid"></div>
     </section>
 
     <section class="panel" id="panel-daily">
@@ -286,7 +295,7 @@
       <div id="logList" style="margin-top:10px"></div>
       <div class="row" style="margin-top:26px"><input id="nameInput2" type="text" maxlength="20" placeholder="あなたの名前" autocomplete="off" style="flex:1; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"><button id="nameSaveBtn" style="flex:0 0 auto">名前を保存</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.36（2026-12-07、機能への誘い）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.37（2026-12-07、紋章合わせ）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -645,7 +654,7 @@ var rows = [
 ["日記を書く", d.diary],
 ["気分を色で伝える", d.mood],
 ["アルに5回触れる（" + Math.min(d.taps, 5) + " / 5）", d.tapsDone],
-["稽古を1回遊ぶ", d.game]
+["ミニゲームを1回遊ぶ", d.game]
 ];
 document.getElementById("dailyBox").innerHTML = rows.map(function(r){
 return "<div class='mission" + (r[1]? " done": "") + "'><span>" + (r[1]? "✓ ": "") + esc(r[0]) + "</span><span class='pt'>+20</span></div>";
@@ -940,6 +949,62 @@ el.remove();
 field.appendChild(el);
 setTimeout(function(){ el.remove();}, 900);
 }
+/* 紋章合わせ */
+var MATCH_EMBLEMS = ["♠", "🌹", "👑", "💎", "✦", "♥"];
+var mDeck = [], mOpen = [], mPairs = 0, mLock = false, mTimer = null, mLeft = 60, mActive = false;
+function renderMatch(){
+var grid = document.getElementById("matchGrid");
+if(!grid) return;
+grid.innerHTML = mDeck.map(function(card, i){
+var cls = "mcard" + (card.done? " done": (card.open? " open": ""));
+var face = (card.open || card.done)? card.sym: "✦";
+return "<button class='" + cls + "' data-mi='" + i + "'>" + face + "</button>";
+}).join("");
+document.getElementById("matchInfo").textContent = mActive? ("残り " + mLeft + " 秒 ／ ペア " + mPairs + " / 6"): "";
+}
+function endMatch(completed){
+if(mTimer){ clearInterval(mTimer); mTimer = null; }
+mActive = false;
+var bonus = completed? mLeft * 5: 0;
+var total = mPairs * 60 + bonus;
+if(total > 0) addScore(total, "紋章合わせのスコア");
+missionDone("game", "ミニゲームを1回遊ぶ");
+pushLog("紋章合わせ", (completed? "全ペア制覇 ": "") + "スコア " + total);
+save(state); render(); renderMatch();
+document.getElementById("matchInfo").textContent = (completed? "全ペア制覇！": "時間切れ") + " スコア " + total + (bonus? "（残り時間ボーナス +" + bonus + "）": "");
+toast(completed? "紋章合わせ制覇 スコア " + total: "紋章合わせおわり スコア " + total);
+}
+document.getElementById("matchStart").addEventListener("click", function(){
+if(notStarted()) return;
+if(mTimer) return;
+var deck = [];
+MATCH_EMBLEMS.forEach(function(s){ deck.push({ sym:s, open:false, done:false }); deck.push({ sym:s, open:false, done:false }); });
+for(var i = deck.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
+mDeck = deck; mOpen = []; mPairs = 0; mLock = false; mLeft = 60; mActive = true;
+renderMatch();
+mTimer = setInterval(function(){
+mLeft -= 1;
+if(mLeft <= 0){ mLeft = 0; endMatch(false); return; }
+renderMatch();
+}, 1000);
+});
+document.getElementById("matchGrid").addEventListener("click", function(e){
+var btn = e.target.closest("[data-mi]");
+if(!btn || !mActive || mLock) return;
+var card = mDeck[Number(btn.getAttribute("data-mi"))];
+if(card.open || card.done) return;
+card.open = true; mOpen.push(card); renderMatch();
+if(mOpen.length === 2){
+if(mOpen[0].sym === mOpen[1].sym){
+mOpen[0].done = true; mOpen[1].done = true; mOpen = []; mPairs += 1; renderMatch();
+if(mPairs >= 6) endMatch(true);
+} else {
+mLock = true;
+var a = mOpen[0], b = mOpen[1]; mOpen = [];
+setTimeout(function(){ a.open = false; b.open = false; mLock = false; renderMatch(); }, 720);
+}
+}
+});
 document.getElementById("startGame").addEventListener("click", function(){
 if(notStarted()) return;
 if(gTimer) return;
