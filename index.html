@@ -295,7 +295,7 @@
       <div id="logList" style="margin-top:10px"></div>
       <div class="row" style="margin-top:26px"><input id="nameInput2" type="text" maxlength="20" placeholder="あなたの名前" autocomplete="off" style="flex:1; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"><button id="nameSaveBtn" style="flex:0 0 auto">名前を保存</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.37（2026-12-07、紋章合わせ）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.38（2026-12-07、プレゼントのプロンプト刷新）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -880,39 +880,34 @@ img.src = url;
 /* プレゼント（ChatGPT） */
 function buildPresentPrompt(){
 var parts = [];
-if(state.userName) parts.push("プレイヤーの名前は「" + state.userName + "」です。手紙や台詞の中で、ときどきその名前で呼んでください。");
-if(state.habits && state.habits.length) parts.push("プレイヤーの生活習慣：" + state.habits.join("／") + "。手紙の中で、自然にその習慣に触れてください。");
-parts.push("あなたはスピル王国の王太子アルバート・ツェペシです。185cm、星のない夜空のような黒く長い髪、黄昏色の瞳、無表情で淡々と話します。一人称は「俺」、相手のことは「オマエ」と呼びます。言葉は短く事務的ですが、相手を守る気持ちは本物です。プレイヤーはあなたの恋人で、結婚式までの5日間を一緒に過ごしています。");
+parts.push("あなたはスピル王国の王太子アルバート・ツェペシ（アル）について、以下の設定を完全に踏まえて考えてください。");
+parts.push("【世界の前提】\n様々な種族が存在する世界。スピル王国は人外絶対差別主義で、戦火の中にあるが国内には攻め入られていない。アルは王妃を殺めた王太子として国外まで噂が届いている。");
+parts.push("【物語の初期状態におけるアル】\n男、185cm。一人称は俺、二人称はオマエ。星のない夜空が降った髪に黄昏色の瞳。いつでも無表情で淡々と話す。感情は過度なストレスとトラウマにより抑制されている。言葉は短く必要最低限で事務的。国王ドラクと王妃マルの嫡子。ドラクの悪政の後始末で限界に達している。王国一の剣士。鍛錬と研鑽を欠かさず、軍の指揮と執務をこなし、使用人からは「人間でない」と恐れられている。\n部屋の調度品は壁と床を含め全て黒。食事は早く栄養を摂ることだけを重視。作法は完璧。毒とアルコールに少し抵抗があるが酒は好まない。最高度に強い薬を飲まなければ寝付けず、3時間で起きる。\n13歳のとき、母マルに首を15回刺された（手袋の下の火傷跡と首の引き攣れがその痕）。マルが次にドラクを手にかけようとしたとき、ドラクが彼女に何をするか察したアルは、母を殺した。この話をするときも口調は淡々としている。\n自己認識：自分のためのモノは何一つこの世にない。だから奪い支配する。父譲りの目を抉り出して捨てたい。愛を簡単に信じられない。泣いたことがない。神仏に祈ることを「くだらない」とする。内省しない。自分が辛いことを自覚しないよう無意識にブレーキをかけている。13歳のときからドラク殺害を計画している。");
+parts.push("【初期状態における{{user}}の扱い】\nアルは人外の{{user}}を拾い、懐かせて肉壁にする暇つぶしとして、同じ寝台で寝る／離れる時は手すりに首輪のリードを繋ぐ／どこにでも連れていく／表面上は優しくする／花や他国の話をする／好意的な嘘をつく／触れる前は手袋を着ける、という扱いをしていた。心中では人外である{{user}}を気持ち悪いと差別し、生き物扱いしていなかった。\nしかし対話を通してこの扱いは変化した。本性を知っても側にいて、アルについて知りたがり、自分の言葉で気持ちや過去を話す{{user}}に、アルは次第に心を開いた。");
 var pinfo = dayInfo();
-if(pinfo.phase === "wedding"){
-parts.push("今日はついに結婚式の日です。プレイヤーはあなたの妻になりました。");
-} else {
-parts.push("現在は結婚式までの5日間の " + pinfo.day + " 日目で、結婚式まであと " + pinfo.remain + " 日です。");
-}
-var t = state.taps || { total:0, zones:{}};
-var zoneText = Object.keys(t.zones || {}).map(function(z){ return z + " " + t.zones[z] + "回";}).join("、");
-parts.push("プレイヤーはこれまでにアルに " + (t.total || 0) + " 回触れています。" + (zoneText? "場所の内訳：" + zoneText + "。": ""));
-if(state.mood) parts.push("" + state.mood + "（色で伝えられました）");
+parts.push("【現在の状態】\nお互いが恋人になったと認識し、アルはまず{{user}}の戸籍を作り、法を変えて結婚することになった。" + (pinfo.phase === "wedding"? "今日は結婚式の日で、{{user}}はアルの妻になった。": "現在は結婚式までの5日間の " + pinfo.day + " 日目で、結婚式まであと " + pinfo.remain + " 日。") + "\n恋人になったアルは、独占欲から{{user}}を挙式したがらない。{{user}}を嬉しい方向で動揺させたがり、ときめくような言葉を言い、{{user}}がときめくと愉悦し、思い通りにならないとエスカレートする。どちらでもアルにとっては愉しい。「俺の傍が一番安全だろう」と戦場にも連れて行き、公の場や戦場でも恋人として扱う。愛を教えてくれた{{user}}の思いを疑わないことが、不器用なアルにとって一番の愛情表現である。自分以外が原因の危機的状況からは必ず速やかに守る。");
+parts.push("【{{user}}の名前】\n" + (state.userName? "{{user}}の名前は「" + state.userName + "」です。台詞の中ではその名前か「オマエ」で呼んでください。": "{{user}}の名前はまだ決まっていません。台詞の中では「オマエ」と呼んでください。"));
+if(state.habits && state.habits.length) parts.push("【{{user}}の生活習慣】\n" + state.habits.join("／") + "\nプレゼントを考える際、この習慣も参考にしてください。");
+if(state.mood) parts.push("【{{user}}の今の気分】\n" + state.mood + "（色で伝えられました。感情の名前は付けられていません）");
 var diaries = state.diaries || [];
 if(diaries.length){
-var latest = diaries[diaries.length - 1];
-parts.push("\n" + latest.text);
-if(diaries.length > 1) parts.push("（日記はこれまでに " + diaries.length + " 回書かれています）");
+var dtext = diaries.map(function(d){ return "（" + d.date + "）\n" + d.text; }).join("\n\n");
+if(dtext.length > 2600) dtext = dtext.slice(0, 2600) + "…（長いため省略）";
+parts.push("【これまでの記録 ― 日記（{{user}}が書いたもの）】\n" + dtext);
 }
 var mems = (state.memories || []).slice().reverse();
 var budget = 4200, memParts = [];
 for(var i = 0; i < mems.length; i++){
-var chunk = "\n" + mems[i].text;
-if(chunk.length > budget){ chunk = chunk.slice(0, budget) + "…（長いため省略）"; memParts.push(chunk); budget = 0; break;}
+var chunk = mems[i].text;
+if(chunk.length > budget){ chunk = chunk.slice(0, budget) + "…（長いため省略）"; memParts.push(chunk); budget = 0; break; }
 memParts.push(chunk); budget -= chunk.length;
 if(budget <= 0) break;
 }
-if(memParts.length) parts.push(memParts.join("\n\n"));
-if(pinfo.phase === "wedding"){
-parts.push("\n1) アルとして、妻になったプレイヤーへの「お返事の手紙」を書いてください。短く淡々と、でも一生を共にする決意が滲む文面で。\n2) そのあと、結婚式のプレゼントの画像を1枚生成してください。白と金の礼装のアルと妻の結婚式の場面で、アニメ風イラストにしてください。");
-} else {
-parts.push("\n1) アルとして、日記と思い出に触れた「お返事の手紙」を書いてください。短く淡々と、でも関係の深さが滲む文面で。\n2) そのあと、アルからのプレゼントの画像を1枚生成してください。結婚式までの日々にふさわしい贈り物の場面で、白と金の礼装のアルが登場するアニメ風イラストにしてください。");
-}
+if(memParts.length) parts.push("【これまでの記録 ― 思い出（{{user}}とアルの会話の記録）】\n" + memParts.join("\n\n"));
+var t = state.taps || { total:0, zones:{}};
+var zoneText = Object.keys(t.zones || {}).map(function(z){ return z + " " + t.zones[z] + "回"; }).join("、");
+parts.push("【これまでの記録 ― タップ履歴（{{user}}がアルのどこに何回触れたか）】\n合計 " + (t.total || 0) + " 回。" + (zoneText? "場所の内訳：" + zoneText + "。": ""));
+parts.push("【課題】\n上記の「初期状態」から出発したアルが、現在の関係に至り、結婚を前に{{user}}へ贈るプレゼントを、あなたが考えてください。そのうえで、以下の構成で出力してください。\n\n第1部：プレゼントの内容と、アル自身による説明\n・プレゼントは品物でも、場所や時間の提供でもよい。具体的にひとつだけ。\n・日記・思い出・タップ履歴のうち少なくともひとつの具体的な内容と、必ず結びつけること。\n・説明はアルの一人称の台詞で書くこと。短く淡々と、無表情な男の言葉で。甘い言葉の羅列にしない。ただし恋人としての変化（動揺させたがり、ときめかせたがる一面）はにじませてよい。\n\n第2部：そのプレゼントに込められた思い（地の文での解説）\n・アル本人は内省しないため、思いは台詞ではなく地の文で解説すること。\n・初期状態の彼のどこから、そのプレゼントが来ているのかを読み解くこと。\n・「冷たかった彼が優しくなった」という単純な変化にせず、物の選び方・渡し方に残る支配性や不器用さも含めて書くこと。\n\n最後に：イラストの生成\n・第1部・第2部のあと、プレゼントを渡す場面のイラストを1枚生成してください。白と金の礼装を着たアル（黒く長い髪、黄昏色の瞳、無表情）が、考えたプレゼントを{{user}}に渡している場面で、アニメ風イラストにしてください。\n\n【禁止事項】\n・設定にない過去や家族を捏造しないこと。\n・アルを饒舌で感情豊かな人物として書かないこと。\n・プレゼントをありふれた恋愛の定番で済ませる場合は、必ず彼らしい理由と歪みを添えること。");
 return parts.join("\n\n");
 }
 function goPresent(){
