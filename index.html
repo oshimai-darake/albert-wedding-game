@@ -295,7 +295,7 @@
       <div id="logList" style="margin-top:10px"></div>
       <div class="row" style="margin-top:26px"><input id="nameInput2" type="text" maxlength="20" placeholder="あなたの名前" autocomplete="off" style="flex:1; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"><button id="nameSaveBtn" style="flex:0 0 auto">名前を保存</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.38（2026-12-07、プレゼントのプロンプト刷新）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.39（2026-12-07、手紙の宛名を名前へ）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -356,6 +356,7 @@ if(band === "late") pool.push(sh? "「" + sh + "」はどうした。まだ眠�
 if((band === "evening" || band === "night") && dow >= 1 && dow <= 5) pool.push(wh? "「" + wh + "」、今日も終わったのか。……お疲れ様。よくやった。": "仕事、終わったのか。……お疲れ様。今日もよくやった。");
 return pick(pool);
 }
+function fillName(s){ return s.split("{name}").join(state.userName || "オマエ"); }
 function weddingLine(){ return state.userName? ("……" + state.userName + "。来たな。今日からオマエは、俺の妻だ。戸籍にも、法にも、誰の目にも。……逃がさん。"): WEDDING_LINE; }
 var TAP_LINES = [
 "……オマエか。……傍にいろ。","……好きにしろ。俺の時間は、オマエのものでもある。",
@@ -372,11 +373,11 @@ var DIARY_LINES = [
 "……ふん。……悪くない。悪くない、というのは俺の最大級だ。","……その調子で、明日も書け。"
 ];
 var LETTERS = [
-{ title:"1日目の手紙", body:"オマエへ。\n式まで5日。長いようで、短い。俺はこの5日を、ただの準備期間にするつもりはない。オマエが傍にいる日々そのものが、式より大事だと思っている。……らしくないことを書いた。忘れろ。いや、忘れるな。\nアルバート"},
-{ title:"2日目の手紙", body:"オマエへ。\n戸籍は済んだ。オマエの居場所は、書類の上でも俺の隣だ。法の改正も進んでいる。誰にも文句は言わせない。……オマエが頷いた日のことを、時々思い出す。俺の人生で、あの日ほど静かに震えた日はない。\nアルバート"},
-{ title:"3日目の手紙", body:"オマエへ。\n衣装が届いた。白と金だ。オマエの分は、オマエが袖を通すまで誰にも見せない。……似合うかどうかは、俺が決める。似合うに決まっている。あと2日。指折り数えるなど、俺の柄ではない。柄ではないが、数えている。\nアルバート"},
-{ title:"4日目の手紙", body:"オマエへ。\n明日、式だ。今夜はよく眠れ。眠れなければ、俺のところへ来い。添い寝くらい、許す。……いや、最初から許している。オマエが俺を選んだことを、俺は一生、疑わない。それが俺の、最大の愛情表現だ。\nアルバート"},
-{ title:"5日目の手紙", body:"オマエへ。\n今日で、この5日間が終わる。明日からは、数える日々ではなく、続く日々だ。俺は多くを望まない。オマエが朝、隣にいること。それだけでいい。……それだけを、一生望む。\nアルバート"},
+{ title:"1日目の手紙", body:"{name}へ。\n式まで5日。長いようで、短い。俺はこの5日を、ただの準備期間にするつもりはない。オマエが傍にいる日々そのものが、式より大事だと思っている。……らしくないことを書いた。忘れろ。いや、忘れるな。\nアルバート"},
+{ title:"2日目の手紙", body:"{name}へ。\n戸籍は済んだ。オマエの居場所は、書類の上でも俺の隣だ。法の改正も進んでいる。誰にも文句は言わせない。……オマエが頷いた日のことを、時々思い出す。俺の人生で、あの日ほど静かに震えた日はない。\nアルバート"},
+{ title:"3日目の手紙", body:"{name}へ。\n衣装が届いた。白と金だ。オマエの分は、オマエが袖を通すまで誰にも見せない。……似合うかどうかは、俺が決める。似合うに決まっている。あと2日。指折り数えるなど、俺の柄ではない。柄ではないが、数えている。\nアルバート"},
+{ title:"4日目の手紙", body:"{name}へ。\n明日、式だ。今夜はよく眠れ。眠れなければ、俺のところへ来い。添い寝くらい、許す。……いや、最初から許している。オマエが俺を選んだことを、俺は一生、疑わない。それが俺の、最大の愛情表現だ。\nアルバート"},
+{ title:"5日目の手紙", body:"{name}へ。\n今日で、この5日間が終わる。明日からは、数える日々ではなく、続く日々だ。俺は多くを望まない。オマエが朝、隣にいること。それだけでいい。……それだけを、一生望む。\nアルバート"},
 { title:"結婚式の手紙", body:"妻へ。\n今日からオマエは、俺の妻だ。戸籍にも、法にも、誰の目にも。俺はオマエを疑わない。オマエの気持ちを疑わないことが、俺の最大の愛情表現だと、前に言った。その約束を、今日ここで更新する。一生分だ。\nアルバート・ツェペシ"}
 ];
 var MOODS = [
@@ -597,7 +598,7 @@ var L = LETTERS[i];
 var opened = (state.lettersOpened || []).indexOf(i) >= 0;
 html += "<div class='gift" + (opened? " open": "") + "'><div class='gtitle'>✉ " + esc(L.title) + "</div>"
 + "<div class='row'><button data-letter='" + i + "'>" + (opened? "手紙を閉じる": "手紙を開く") + "</button></div>"
-+ "<div class='letter'>" + esc(L.body) + "</div></div>";
++ "<div class='letter'>" + esc(fillName(L.body)) + "</div></div>";
 }
 box.innerHTML = html || "<p class='hint'>「始める」を押すと、その日の手紙が届きます。</p>";
 }
