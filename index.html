@@ -168,6 +168,7 @@
   #tutDots{ text-align:center; margin-top:8px; }
   .tdot{ display:inline-block; width:7px; height:7px; border-radius:50%; background:rgba(201,168,106,.3); margin:0 3.5px; }
   .tdot.on{ background:var(--gold); }
+  #scoreLabel{ margin-left:10px; color:var(--gold); font-size:10.5px; letter-spacing:.1em; white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -186,7 +187,7 @@
 <header id="banner">
   <div class="bleft">
     <div class="btitle">Albert Tsepesi</div>
-    <div class="bday"><span id="dayLabel">―</span><span class="remain" id="remainLabel">まだ始まっていません</span></div>
+    <div class="bday"><span id="dayLabel">―</span><span class="remain" id="remainLabel">まだ始まっていません</span><span id="scoreLabel">SCORE 0</span></div>
   </div>
   <button id="dailyBtn" aria-label="Daily"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#e8d9ae" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.8 11l1.4 1.4L13 9.6"/><path d="M15.5 10.2H17"/><path d="M8.8 16.4l1.4 1.4 2.8-2.8"/><path d="M15.5 15.6H17"/></svg></button>
   <button id="menuBtn" aria-label="Menu">▼</button>
@@ -327,7 +328,7 @@
       <div id="logList" style="margin-top:10px"></div>
       <div class="row" style="margin-top:26px"><input id="nameInput2" type="text" maxlength="20" placeholder="あなたの名前" autocomplete="off" style="flex:1; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"><button id="nameSaveBtn" style="flex:0 0 auto">名前を保存</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.42（2026-12-07、チュートリアル）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.43（2026-12-07、バーにスコア表示）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -697,6 +698,7 @@ return "<div class='mission" + (r[1]? " done": "") + "'><span>" + (r[1]? "✓ ":
 }
 function renderStills(){
 document.getElementById("scoreNow").textContent = state.score || 0;
+document.getElementById("scoreLabel").textContent = "SCORE " + (state.score || 0);
 document.getElementById("stillGrid").innerHTML = STILLS.map(function(s, i){
 var unlocked = (state.score || 0) >= s.need;
 var imgHtml;
