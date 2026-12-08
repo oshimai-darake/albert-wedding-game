@@ -460,8 +460,13 @@
       <div class="row"><input id="profGender" type="text" placeholder="性別（例：女性）" autocomplete="off" style="flex:1; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"></div>
       <textarea id="profAppearance" rows="3" placeholder="見た目（髪・瞳・体格・雰囲気など）" style="width:100%; margin-top:8px; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:14px"></textarea>
       <div class="row"><button id="profSave">設定を保存</button></div>
+      <h3 style="margin-top:34px">セーブデータの書き出し・読み込み</h3>
+      <p class="hint">今の記録を全部テキストにできます。ブラウザの記録が消えてしまっても、このテキストを取っておけば、読み込ませて進めた時点に戻れます。</p>
+      <div class="row"><button id="saveExportBtn">セーブデータをテキストで出す</button></div>
+      <textarea id="saveText" rows="5" placeholder="ここにセーブデータのテキストが出ます。読み込む時は、取っておいたテキストをここに貼ってください" style="width:100%; margin-top:8px; padding:12px; background:var(--panel); border:1px solid rgba(201,168,106,.4); border-radius:4px; color:var(--ink); font-size:12px"></textarea>
+      <div class="row" style="margin-top:8px"><button id="saveImportBtn">このテキストを読み込む</button></div>
       <div class="row" style="margin-top:34px"><button id="resetBtn" class="danger">最初からやり直す（記録を消す）</button></div>
-      <p class="ver">試作版 v2.82（2026-12-07、日記・思い出はページで開く）／ 記録はこのブラウザに保存されます</p>
+      <p class="ver">試作版 v2.83（2026-12-08、セーブの書き出し・読み込み）／ 記録はこのブラウザに保存されます</p>
     </section>
   </div>
 </div>
@@ -1632,6 +1637,44 @@ var v = document.getElementById("nameInput2").value.trim();
 state.userName = v;
 save(state); render();
 toast(v? ("名前を「" + v + "」にした"): "名前を空欄にした");
+});
+
+/* セーブデータの書き出し・読み込み */
+function saveTextEncode(){
+var raw = localStorage.getItem(KEY);
+var data = raw ? JSON.parse(raw) : state;
+var payload = { app: "albert-wedding-game", v: 1, saved: todayStr(), data: data };
+return "ALWEDDING-SAVE-v1:" + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+}
+document.getElementById("saveExportBtn").addEventListener("click", function(){
+try {
+var t = saveTextEncode();
+var ta = document.getElementById("saveText");
+ta.value = t;
+ta.focus(); ta.select();
+toast("セーブデータをテキストにしました");
+} catch(e){ toast("書き出せませんでした"); }
+});
+document.getElementById("saveImportBtn").addEventListener("click", function(){
+var t = (document.getElementById("saveText").value || "").trim();
+if(!t){ toast("テキストが空です"); return; }
+try {
+var data = null;
+if(t.indexOf("ALWEDDING-SAVE-v1:") === 0){
+var payload = JSON.parse(decodeURIComponent(escape(atob(t.slice("ALWEDDING-SAVE-v1:".length).replace(/\s+/g, "")))));
+if(!payload || payload.app !== "albert-wedding-game" || !payload.data) throw new Error("bad");
+data = payload.data;
+} else if(t.charAt(0) === "{"){
+data = JSON.parse(t);
+if(data && data.data && data.app === "albert-wedding-game") data = data.data;
+}
+if(!data || typeof data !== "object") throw new Error("bad");
+var nm = data.userName || "（名前なし）";
+var sd = data.startDate || "未開始";
+if(!confirm("このセーブデータを読み込みますか？\n名前：" + nm + "／開始日：" + sd + "\n今の記録は上書きされます。")) return;
+localStorage.setItem(KEY, JSON.stringify(data));
+location.reload();
+} catch(e){ toast("読み込めませんでした。テキストを確認してください"); }
 });
 
 /* リセット */
