@@ -238,6 +238,14 @@
   #menuList.open{ animation: menuIn .35s ease both; }
   @keyframes menuIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:none; } }
   @media (prefers-reduced-motion: reduce){ #banner, #menuList.open{ animation:none; } }
+
+#askOv{position:fixed;inset:0;background:rgba(4,4,10,.72);display:none;align-items:center;justify-content:center;z-index:9999;padding:20px}
+#askBox{background:#14101f;border:1px solid #c9a86a;border-radius:14px;padding:22px 20px;max-width:340px;width:100%;color:#f2e9d8;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+#askMsg{font-size:14.5px;line-height:1.8;white-space:pre-wrap;margin:0 0 18px}
+#askBtns{display:flex;gap:10px;justify-content:center}
+#askBtns button{flex:1;padding:11px 0;border-radius:10px;border:1px solid #c9a86a;font-size:14px;cursor:pointer;font-family:inherit}
+#askOk{background:#c9a86a;color:#171126;font-weight:bold}
+#askNg{background:transparent;color:#d8cba8}
 </style>
 </head>
 <body>
@@ -477,6 +485,7 @@
   <div class="row" style="justify-content:center;margin-top:16px"><button id="pcNoteClose" style="flex:0 0 200px">このままPCで遊ぶ</button></div>
 </div></div>
 <div id="toast"></div>
+<div id="askOv"><div id="askBox"><p id="askMsg"></p><div id="askBtns"><button type="button" id="askOk">はい</button><button type="button" id="askNg">やめる</button></div></div></div>
 <script>
 "use strict";
 var KEY = "al-affection-v1";
@@ -935,10 +944,27 @@ renderDaily();
 renderStills();
 }
 
+/* ページ内確認ダイアログ（ブラウザ標準のconfirmが表示されないアプリ内ブラウザ等でも動くように） */
+var askCb = null;
+function askConfirm(msg, cb){
+document.getElementById("askMsg").textContent = msg;
+askCb = cb;
+document.getElementById("askOv").style.display = "flex";
+}
+document.getElementById("askOk").addEventListener("click", function(){
+document.getElementById("askOv").style.display = "none";
+var cb = askCb; askCb = null;
+if(cb) cb();
+});
+document.getElementById("askNg").addEventListener("click", function(){
+document.getElementById("askOv").style.display = "none";
+askCb = null;
+});
+
 /* 始める */
 document.getElementById("startBtn").addEventListener("click", function(){
 if(state.started) return;
-if(!confirm("今日から、結婚式までの5日間が始まります。始めますか？")) return;
+askConfirm("今日から、結婚式までの5日間が始まります。始めますか？", function(){
 var _nm = document.getElementById("nameInput").value.trim();
 if(_nm) state.userName = _nm;
 state.started = true;
@@ -948,6 +974,7 @@ state.greetKey = "d1";
 say(state.userName? ("……" + state.userName + "か。来たな。今日から5日、オマエは俺の傍にいろ。式の準備は使用人がする。オマエは、ここにいればいい。"): DAY_GREET[0]);
 save(state); render();
 toast("1日目が始まりました");
+});
 });
 
 /* タップ波紋（小さな白い円の連なり） */
@@ -1071,9 +1098,11 @@ return;
 }
 var db = e.target.closest("[data-ddel]");
 if(db){
-if(!confirm("この日記を削除しますか？")) return;
-state.diaries = state.diaries.filter(function(x){ return x.id!== db.getAttribute("data-ddel");});
+var did = db.getAttribute("data-ddel");
+askConfirm("この日記を削除しますか？", function(){
+state.diaries = state.diaries.filter(function(x){ return x.id!== did;});
 save(state); render(); toast("日記を削除した");
+});
 }
 });
 
@@ -1091,9 +1120,11 @@ save(state); render(); toast("思い出を貼った");
 document.getElementById("memoryList").addEventListener("click", function(e){
 var db = e.target.closest("[data-mdel]");
 if(!db) return;
-if(!confirm("この思い出を削除しますか？")) return;
-state.memories.splice(Number(db.getAttribute("data-mdel")), 1);
+var midx = Number(db.getAttribute("data-mdel"));
+askConfirm("この思い出を削除しますか？", function(){
+state.memories.splice(midx, 1);
 save(state); render(); toast("思い出を削除した");
+});
 });
 
 /* 手紙 */
@@ -1143,12 +1174,14 @@ save(state); render(); toast("文章をしまった");
 return;
 }
 var tb = e.target.closest("[data-tdel]");
-if(tb){ if(!confirm("この文章を削除しますか？")) return; state.chatTexts.splice(Number(tb.getAttribute("data-tdel")), 1); save(state); render(); toast("文章を削除した"); return; }
+if(tb){ var tidx = Number(tb.getAttribute("data-tdel")); askConfirm("この文章を削除しますか？", function(){ state.chatTexts.splice(tidx, 1); save(state); render(); toast("文章を削除した"); }); return; }
 var db = e.target.closest("[data-cdel]");
 if(!db) return;
-if(!confirm("この画像を削除しますか？")) return;
-state.chatImgs.splice(Number(db.getAttribute("data-cdel")), 1);
+var cidx = Number(db.getAttribute("data-cdel"));
+askConfirm("この画像を削除しますか？", function(){
+state.chatImgs.splice(cidx, 1);
 save(state); render(); toast("画像を削除した");
+});
 });
 document.getElementById("chatImgs").addEventListener("change", function(e){
 if(e.target.id!== "chatImgInput" ||!e.target.files ||!e.target.files[0]) return;
@@ -1249,7 +1282,7 @@ if(navigator.clipboard) navigator.clipboard.writeText(p.text).then(function(){ t
 function goPresent(){
 if(notStarted()) return;
 if(state.presentDate === todayStr()){ toast("本日のプレゼントは受け取り済みだ"); return; }
-if(!confirm("プレゼントは一日一度しか受け取れません。本日のプレゼントを受け取りますか？")) return;
+askConfirm("プレゼントは一日一度しか受け取れません。本日のプレゼントを受け取りますか？", function(){
 state.presentDate = todayStr();
 var prompt = (dayInfo().phase === "wedding")? buildWeddingGemPrompt(): buildPresentPrompt();
 savePrompt(dayInfo().phase === "wedding"? "宝石": "プレゼント", prompt);
@@ -1264,6 +1297,7 @@ window.open("https://chatgpt.com/?q=" + encodeURIComponent(prompt), "_blank");
 toast("プロンプトをコピーした。ChatGPTに貼ってね");
 window.open("https://chatgpt.com/", "_blank");
 }
+});
 }
 document.getElementById("presentBtn2").addEventListener("click", goPresent);
 document.getElementById("fragBtn").addEventListener("click", function(){ fragOpen = !fragOpen; renderFrag(); });
@@ -1671,20 +1705,22 @@ if(data && data.data && data.app === "albert-wedding-game") data = data.data;
 if(!data || typeof data !== "object") throw new Error("bad");
 var nm = data.userName || "（名前なし）";
 var sd = data.startDate || "未開始";
-if(!confirm("このセーブデータを読み込みますか？\n名前：" + nm + "／開始日：" + sd + "\n今の記録は上書きされます。")) return;
+askConfirm("このセーブデータを読み込みますか？\n名前：" + nm + "／開始日：" + sd + "\n今の記録は上書きされます。", function(){
 localStorage.setItem(KEY, JSON.stringify(data));
 location.reload();
+});
 } catch(e){ toast("読み込めませんでした。テキストを確認してください"); }
 });
 
 /* リセット */
 document.getElementById("resetBtn").addEventListener("click", function(){
-if(!confirm("記録をすべて消して、まだ始まっていない状態に戻しますか？")) return;
+askConfirm("記録をすべて消して、まだ始まっていない状態に戻しますか？", function(){
 state = defaultState();
 speech = PRE_LINE;
 save(state); render();
 closeSheet();
 toast("最初に戻しました");
+});
 });
 
 render();
